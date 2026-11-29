@@ -9,7 +9,7 @@
 A hybrid-AI communication companion for people with aphasia and word-finding difficulties.<br/>
 Gemini Nano on the device · Gemini in the cloud · a Privacy Shield in between.
 
-[**Live app**](https://telegraphic-6c88b.web.app) · [Demo script](docs/DEMO_SCRIPT.md) · [Verification log](docs/HYBRID_AI_VERIFICATION.md) · [Privacy](docs/PRIVACY.md)
+[**Live app**](https://telegraphic-6c88b.web.app) · [Privacy](docs/PRIVACY.md) · [PII redaction](docs/PII_REDACTION.md)
 
 ![Firebase AI Logic](https://img.shields.io/badge/Firebase_AI_Logic-hybrid_inference-1f4d3a)
 ![Gemini Nano](https://img.shields.io/badge/Gemini_Nano-on--device-8fab92)
@@ -87,7 +87,7 @@ Every badge comes from `response.inferenceSource` (`on_device` / `in_cloud`). No
 
 ## Verified results
 
-Measured on Chrome 158 (Apple M5 Pro). Full log in [docs/HYBRID_AI_VERIFICATION.md](docs/HYBRID_AI_VERIFICATION.md).
+Measured on Chrome 158 (Apple M5 Pro).
 
 | Test | Result |
 |---|---|
@@ -147,10 +147,6 @@ More in [docs/PRIVACY.md](docs/PRIVACY.md).
 ## Built with
 
 React 19 · TypeScript (strict) · Vite · Tailwind CSS · Lucide · React Router · Firebase AI Logic · Gemini Nano (Chrome Prompt API) · Gemini Developer API · App Check · Anonymous Auth · Cloud Firestore · Firebase Hosting · IndexedDB (`idb`) · Web Speech API · [compromise](https://github.com/spencermountain/compromise) (on-device NER) · Vitest
-
-## Docs
-
-[Competition compliance](docs/COMPETITION_COMPLIANCE.md) · [Hybrid AI verification](docs/HYBRID_AI_VERIFICATION.md) · [Privacy](docs/PRIVACY.md) · [PII redaction](docs/PII_REDACTION.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Devpost text](docs/DEVPOST_SUBMISSION.md)
 
 ## License
 
