@@ -160,6 +160,7 @@ npm run build && npx firebase-tools deploy --only firestore:rules,hosting
 - Only approved phrase boards and My Words are synced, to the user's own Firestore space.
 - Detection is best-effort ([known gaps](docs/PII_REDACTION.md#known-limitations)). Redaction does not guarantee anonymity, and Telegraphic is not HIPAA compliant.
 
+- Anonymous usage analytics (Google Tag Manager) counts page views and feature use only. It never receives typed text, suggestions, photos, speech or personal details, and it can be turned off in Privacy Shield.
 - Photos and speech stay on the device. A photo can't be redacted, so it goes to the cloud only if you approve that specific photo, and the microphone never opens on its own.
 
 More in [docs/PRIVACY.md](docs/PRIVACY.md).

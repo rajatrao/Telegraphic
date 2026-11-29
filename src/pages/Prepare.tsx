@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { ArrowLeft, Check, CloudOff, Loader2, Pencil, Plus, Sparkles, Square, Trash2, Volume2, X } from 'lucide-react'
 import { useAppState } from '../hooks/useAppState'
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis'
+import { track } from '../services/analyticsService'
 import { approveAndSave, deleteBoard, generateBoard, listBoards, planBoard, type GeneratedBoard } from '../services/phraseBoardService'
 import { knownNames } from '../services/profileService'
 import { subscribeStore } from '../services/offlineService'
@@ -91,6 +92,7 @@ export default function Prepare() {
   async function save() {
     if (!draft) return
     try {
+      track('phrase_board_saved', { lang: display.language })
       const b = await approveAndSave(draft, editing?.scenario ?? scenarioRef.current, gen?.result, editing ?? undefined)
       setDraft(null)
       setGen(null)

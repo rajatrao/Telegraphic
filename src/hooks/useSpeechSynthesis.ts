@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { track } from '../services/analyticsService'
 import { listVoices, onVoicesChanged, speak, speechSupported, stopSpeaking } from '../services/speechService'
 
 export function useSpeechSynthesis(rate: number, voiceURI: string | null, lang: 'en' | 'es' = 'en') {
@@ -15,6 +16,7 @@ export function useSpeechSynthesis(rate: number, voiceURI: string | null, lang: 
   const say = useCallback(
     (text: string) => {
       setError(null)
+      track('sentence_spoken', { lang })
       speak(text, { lang, rate, voiceURI, onStart: () => setSpeaking(true), onEnd: () => setSpeaking(false), onError: setError })
     },
     [rate, voiceURI, lang],

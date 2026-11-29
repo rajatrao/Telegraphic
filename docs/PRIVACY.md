@@ -21,7 +21,9 @@ Telegraphic is a communication aid for people with word-finding difficulties. It
 | Sync (optional) | Approved phrase boards and My Words | The user turned on sync (anonymous Firebase Auth). Stored under `users/{uid}`, readable only by that user (see `firestore.rules`) |
 | Every Firebase call | App Check token | Required by Firebase AI Logic |
 
-Never sent: temporary PII mappings, typed fragments that were not submitted, diagnostics, analytics. Telegraphic has no analytics.
+| Usage analytics (Google Tag Manager, on by default, can be turned off in Privacy Shield) | Page paths (`/`, `/prepare`…) and coarse feature events such as `speak_suggestions` with `source: on_device`, `lang: es`, or `cloud_approval: cancelled` | Production site only. Every parameter is checked against a fixed allow-list of keys and values before it is pushed to the dataLayer |
+
+Never sent: temporary PII mappings, typed fragments that were not submitted, diagnostics. Analytics never receives typed text, suggestions, transcripts, photos, names or anything Privacy Shield detects.
 
 ## Consent rules
 

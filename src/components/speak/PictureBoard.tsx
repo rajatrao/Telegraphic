@@ -8,6 +8,7 @@ import { isFirebaseConfigured } from '../../services/firebase'
 import { preparePhoto } from '../../services/imageService'
 import { decideImageRoute, recordPrivacyEvent } from '../../services/privacyService'
 import { PROMPTS, wordSchema } from '../../utils/promptBuilder'
+import { track } from '../../services/analyticsService'
 import { useLang } from '../../hooks/useT'
 import { validateWordCandidates } from '../../utils/validation'
 import type { InferenceResult } from '../../types/ai'
@@ -71,6 +72,7 @@ export default function PictureBoard({ onPick }: { onPick: (word: string) => voi
       const v = validateWordCandidates(result.text, new Set())
       log({ cloudAuthorized: route.mode !== 'only_on_device', cancelled: false, actualSource: result.actualSource, error: v.ok ? undefined : v.error })
       if (!v.ok) throw new Error(v.error)
+      track('photo_words', { source: result.actualSource, lang })
       setWords(Array.from(new Set(v.words.map((w) => w.toLowerCase()))))
       setMeta(result)
     } catch (e) {

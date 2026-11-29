@@ -34,7 +34,7 @@ export default function WordFinder({ onPick }: { onPick: (word: string) => void 
   const t = useT()
   const [desc, setDesc] = useState('')
   const lang = useLang()
-  const task = useGuardedTask(SPECS[lang], parseWords)
+  const task = useGuardedTask(SPECS[lang], parseWords, 'word_found')
   const loading = task.status === 'loading'
 
   return (

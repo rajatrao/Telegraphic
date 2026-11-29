@@ -57,7 +57,7 @@ export default function ListenReply({ say, stop, speaking }: Props) {
   const stopRef = useRef<{ stop: () => void } | null>(null)
   const lang = useLang()
   const tag = speechTag(lang)
-  const task = useGuardedTask(SPECS[lang], parseReplies)
+  const task = useGuardedTask(SPECS[lang], parseReplies, 'reply_suggestions')
 
   useEffect(() => {
     localSpeechAvailability(tag).then(setAvail)

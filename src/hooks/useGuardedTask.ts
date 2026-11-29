@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { executeGuarded, finishGuarded, logGuarded, prepareGuarded, type GuardedRequest } from '../services/guardedAI'
 import type { ModelSpec } from '../services/aiService'
 import { knownNames } from '../services/profileService'
+import { track } from '../services/analyticsService'
 import { useAppState } from './useAppState'
 import type { InferenceResult } from '../types/ai'
 
@@ -26,7 +27,11 @@ export interface ParsedTask<T> {
  * local detection -> route decision -> (approval) -> SDK call -> parse/validate -> local restoration.
  * Used by the word-finding helper and Listen and reply. Never runs automatically.
  */
-export function useGuardedTask<T>(spec: Omit<ModelSpec, 'mode'>, parse: (raw: string, g: GuardedRequest) => ParsedTask<T>) {
+export function useGuardedTask<T>(
+  spec: Omit<ModelSpec, 'mode'>,
+  parse: (raw: string, g: GuardedRequest) => ParsedTask<T>,
+  event?: 'word_found' | 'reply_suggestions',
+) {
   const { privacy, profile, refreshNano, display } = useAppState()
   const [status, setStatus] = useState<'idle' | 'loading' | 'awaiting-approval' | 'ready' | 'error'>('idle')
   const [value, setValue] = useState<T | null>(null)
@@ -45,6 +50,7 @@ export function useGuardedTask<T>(spec: Omit<ModelSpec, 'mode'>, parse: (raw: st
         const parsed = parse(result.text, g)
         logGuarded(g, { cloudAuthorized: g.route.mode !== 'only_on_device', restored: parsed.restored ?? 0, cancelled: false, result, error: parsed.ok ? undefined : parsed.error })
         if (parsed.ok && parsed.value !== undefined) {
+          if (event) track(event, { source: result.actualSource, lang: display.language })
           setValue(parsed.value)
           setMeta(result)
           setStatus('ready')
@@ -68,7 +74,7 @@ export function useGuardedTask<T>(spec: Omit<ModelSpec, 'mode'>, parse: (raw: st
         if (guarded.current === g) guarded.current = null
       }
     },
-    [spec, parse],
+    [spec, parse, event, display.language],
   )
 
   const run = useCallback(

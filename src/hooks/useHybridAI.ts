@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { executeGuarded, finishGuarded, logGuarded, prepareGuarded, type GuardedRequest } from '../services/guardedAI'
 import { restore } from '../services/piiRedactionService'
+import { track } from '../services/analyticsService'
 import { knownNames } from '../services/profileService'
 import { buildSpeakPrompt, PROMPTS, speakSchema } from '../utils/promptBuilder'
 import { validateSuggestions, type Rejected, type SuggestionStyle } from '../utils/validation'
@@ -101,6 +102,7 @@ export function useHybridAI({ privacy, profile, refreshNano, lang }: Deps) {
         const pref = profile.style === 'natural' ? 'natural' : 'simple'
         out.sort((a, b) => Number(b.style === pref) - Number(a.style === pref))
         if (out.length) {
+          track('speak_suggestions', { source: result.actualSource, lang })
           setSuggestions(out)
           setForText(fragments)
           setStatus('ready')

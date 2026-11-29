@@ -7,6 +7,7 @@ import { clearAllLocal } from '../services/offlineService'
 import { deleteCloudData } from '../services/syncService'
 import { Button, Card, Notice, PageHeader, Toggle } from '../components/common/ui'
 import PrivacyNotice from '../components/privacy/PrivacyNotice'
+import { analyticsAllowed, initAnalytics, setAnalyticsAllowed } from '../services/analyticsService'
 import { CATEGORY_LABELS, PII_CATEGORIES } from '../types/pii'
 
 const SAMPLE = 'Please tell Sarah Johnson that my phone number is 512-555-0198.'
@@ -19,6 +20,7 @@ export default function PrivacyShield() {
   const [deleteMsg, setDeleteMsg] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const events = useSyncExternalStore(subscribePrivacy, getPrivacyEvents)
+  const [analytics, setAnalytics] = useState(analyticsAllowed)
 
   const set = (patch: Partial<typeof privacy>) => setPrivacy({ ...privacy, ...patch })
 
@@ -68,6 +70,17 @@ export default function PrivacyShield() {
             onChange={(v) => set({ allowCloudPersonalization: v })}
             label="Cloud personalization"
             description="My Words can ask Gemini Cloud for suggestions. You approve every change."
+          />
+          <Toggle
+            checked={analytics}
+            onChange={(v) => {
+              setAnalyticsAllowed(v)
+              setAnalytics(v)
+              if (v) initAnalytics()
+              else location.reload() // unloads Google Tag Manager
+            }}
+            label="Anonymous usage analytics"
+            description="Google Tag Manager counts page views and which features are used (for example, on device or in the cloud). It never receives your words, suggestions, photos, speech or personal details."
           />
         </Card>
 

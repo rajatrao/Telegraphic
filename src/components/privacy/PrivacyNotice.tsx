@@ -22,6 +22,7 @@ export default function PrivacyNotice() {
             <li>Speak uses the cloud only if Gemini Nano is not ready and you press Suggest. Detected personal details are replaced with placeholders like [PERSON_1] and shown to you first.</li>
             <li>Prepare sends the scenario you type, with personal details hidden.</li>
             <li>If you sign in to sync, approved phrase boards and My Words are saved to your own Firestore space, which only you can read.</li>
+            <li>Anonymous usage analytics (Google Tag Manager): page views and coarse feature counts only, never your words, photos, speech or personal details. You can turn it off above.</li>
           </ul>
         </section>
         <section>

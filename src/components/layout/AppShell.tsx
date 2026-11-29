@@ -1,5 +1,7 @@
 import { useT } from '../../hooks/useT'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { track, trackPage } from '../../services/analyticsService'
 import { Activity, BookHeart, ClipboardList, MessageSquareText, Settings, ShieldCheck, Wifi, WifiOff } from 'lucide-react'
 import { useAppState } from '../../hooks/useAppState'
 import { stopSpeaking } from '../../services/speechService'
@@ -36,6 +38,8 @@ function NanoPill() {
 export default function AppShell() {
   const t = useT()
   const { online, display, setDisplay } = useAppState()
+  const location = useLocation()
+  useEffect(() => trackPage(location.pathname), [location.pathname])
   return (
     <div className="min-h-dvh pb-24 md:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-card focus:p-3">
@@ -59,7 +63,10 @@ export default function AppShell() {
                   role="radio"
                   aria-checked={display.language === l}
                   aria-label={l === 'en' ? 'English' : 'Español'}
-                  onClick={() => setDisplay({ ...display, language: l, voiceURI: null })}
+                  onClick={() => {
+                    if (l !== display.language) track('language_changed', { lang: l })
+                    setDisplay({ ...display, language: l, voiceURI: null })
+                  }}
                   className={`min-h-9 min-w-11 rounded-full px-2 ${display.language === l ? 'bg-forest text-white' : 'text-forest'}`}
                 >
                   {l.toUpperCase()}

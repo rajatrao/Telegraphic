@@ -1,6 +1,7 @@
 import { useT } from '../../hooks/useT'
 import { CloudUpload, ShieldCheck, X } from 'lucide-react'
 import { Button } from '../common/ui'
+import { track } from '../../services/analyticsService'
 import { CATEGORY_LABELS, type PiiCategory } from '../../types/pii'
 
 interface Props {
@@ -43,10 +44,10 @@ export default function ApprovalPanel({ redactedText, categories, count, reason,
         </div>
       )}
       <div className="mt-5 flex flex-wrap gap-3">
-        <Button onClick={onApprove} icon={<CloudUpload aria-hidden />}>
+        <Button onClick={() => (track('cloud_approval', { decision: 'approved' }), onApprove())} icon={<CloudUpload aria-hidden />}>
           {t("Send hidden version to cloud")}
         </Button>
-        <Button variant="secondary" onClick={onCancel} icon={<X aria-hidden />}>
+        <Button variant="secondary" onClick={() => (track('cloud_approval', { decision: 'cancelled' }), onCancel())} icon={<X aria-hidden />}>
           {t("Cancel, send nothing")}
         </Button>
       </div>
