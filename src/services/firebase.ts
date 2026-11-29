@@ -1,5 +1,5 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check'
+import { CustomProvider, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check'
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai'
 
 /**
@@ -37,15 +37,23 @@ export function getFirebaseApp(): FirebaseApp | null {
   if (app) return app
   app = initializeApp(firebaseConfig)
 
-  if (recaptchaSiteKey) {
-    if (import.meta.env.DEV && env.VITE_APPCHECK_DEBUG === 'true') {
-      // Official debug-provider switch: the SDK prints a debug token to the console,
-      // which must be registered in the Firebase console. Never enabled in production builds.
-      ;(self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true
-      appCheckStatus = 'debug'
-    } else {
-      appCheckStatus = 'recaptcha-enterprise'
-    }
+  // Debug mode is allowed only in dev builds (import.meta.env.DEV is false in `vite build`).
+  const debugToken = env.VITE_APPCHECK_DEBUG_TOKEN as string | undefined
+  const debug = import.meta.env.DEV && env.VITE_APPCHECK_DEBUG === 'true'
+  if (debug) {
+    // Official App Check debug provider: a registered debug token (or `true` to have the SDK
+    // generate and print one) replaces the attestation provider. Never shipped in production.
+    ;(self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken || true
+    appCheckStatus = 'debug'
+    appCheck = initializeAppCheck(app, {
+      // In debug mode the SDK exchanges the debug token and never calls this provider.
+      provider: recaptchaSiteKey
+        ? new ReCaptchaEnterpriseProvider(recaptchaSiteKey)
+        : new CustomProvider({ getToken: () => Promise.reject(new Error('Attestation provider not configured')) }),
+      isTokenAutoRefreshEnabled: true,
+    })
+  } else if (recaptchaSiteKey) {
+    appCheckStatus = 'recaptcha-enterprise'
     appCheck = initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
       isTokenAutoRefreshEnabled: true,

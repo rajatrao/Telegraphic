@@ -83,7 +83,7 @@ export async function testPrivacyShield(): Promise<DiagResult> {
 export async function testAppCheck(): Promise<DiagResult> {
   const at = Date.now()
   const ac = getAppCheck()
-  if (!ac) return { name: 'App Check', ok: false, at, detail: isFirebaseConfigured ? 'App Check not initialized: VITE_RECAPTCHA_ENTERPRISE_SITE_KEY missing.' : 'Firebase not configured.' }
+  if (!ac) return { name: 'App Check', ok: false, at, detail: isFirebaseConfigured ? 'App Check not initialized: set VITE_RECAPTCHA_ENTERPRISE_SITE_KEY, or VITE_APPCHECK_DEBUG=true in development.' : 'Firebase not configured.' }
   const t0 = performance.now()
   try {
     const t = await getToken(ac)
