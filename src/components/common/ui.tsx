@@ -1,3 +1,4 @@
+import { useT } from '../../hooks/useT'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Cloud, Cpu, HelpCircle } from 'lucide-react'
 import type { ActualSource } from '../../types/ai'
@@ -48,16 +49,17 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
 
 /** Shows where inference ACTUALLY ran, from SDK metadata, plus the measured duration. */
 export function InferenceBadge({ source, durationMs, model }: { source: ActualSource; durationMs: number; model?: string }) {
+  const t = useT()
   const map = {
     on_device: { label: 'ON_DEVICE', cls: 'bg-sage-soft text-forest', Icon: Cpu, title: 'Ran on this device with Gemini Nano' },
     in_cloud: { label: 'IN_CLOUD', cls: 'bg-amber-soft text-amber', Icon: Cloud, title: 'Ran on Gemini Cloud' },
     unknown: { label: 'SOURCE UNKNOWN', cls: 'bg-line text-ink', Icon: HelpCircle, title: 'The SDK did not report a source' },
   }[source]
   return (
-    <span title={map.title} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${map.cls}`}>
+    <span title={t(map.title)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${map.cls}`}>
       <map.Icon size={16} aria-hidden />
       {map.label} · {(durationMs / 1000).toFixed(2)} s{model ? ` · ${model}` : ''}
-      <span className="sr-only">{map.title}</span>
+      <span className="sr-only">{t(map.title)}</span>
     </span>
   )
 }

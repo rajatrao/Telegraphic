@@ -35,6 +35,10 @@ Never sent: temporary PII mappings, typed fragments that were not submitted, dia
 
 Privacy Shield → **Delete stored information** removes IndexedDB data, local settings and, if sync was on, the user's Firestore documents. My Words also has **Export** and **Clear**.
 
+## Languages
+
+Telegraphic supports English and Spanish (Español). Gemini Nano, on-device speech recognition and speech output run on the device in both languages. The Privacy Shield and Diagnostics screens are still in English.
+
 ## Limits and non-claims
 
 - PII detection is best-effort. See [PII_REDACTION.md](PII_REDACTION.md) for known misses.

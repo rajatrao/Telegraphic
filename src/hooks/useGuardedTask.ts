@@ -27,7 +27,7 @@ export interface ParsedTask<T> {
  * Used by the word-finding helper and Listen and reply. Never runs automatically.
  */
 export function useGuardedTask<T>(spec: Omit<ModelSpec, 'mode'>, parse: (raw: string, g: GuardedRequest) => ParsedTask<T>) {
-  const { privacy, profile, refreshNano } = useAppState()
+  const { privacy, profile, refreshNano, display } = useAppState()
   const [status, setStatus] = useState<'idle' | 'loading' | 'awaiting-approval' | 'ready' | 'error'>('idle')
   const [value, setValue] = useState<T | null>(null)
   const [meta, setMeta] = useState<InferenceResult | null>(null)
@@ -78,7 +78,7 @@ export function useGuardedTask<T>(spec: Omit<ModelSpec, 'mode'>, parse: (raw: st
       setPending(null)
       setMessage(null)
       const nano = await refreshNano()
-      const g = prepareGuarded('speak', prompt, privacy, nano, knownNames(profile))
+      const g = prepareGuarded('speak', prompt, privacy, nano, knownNames(profile), display.language)
       guarded.current = g
       if (g.route.kind === 'blocked') {
         logGuarded(g, { cloudAuthorized: false, restored: 0, cancelled: false, error: 'blocked' })
@@ -100,7 +100,7 @@ export function useGuardedTask<T>(spec: Omit<ModelSpec, 'mode'>, parse: (raw: st
       }
       await execute(g, false, id)
     },
-    [privacy, profile, refreshNano, execute],
+    [privacy, profile, refreshNano, execute, display.language],
   )
 
   const approve = useCallback(async () => {

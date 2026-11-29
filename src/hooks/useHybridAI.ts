@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { executeGuarded, finishGuarded, logGuarded, prepareGuarded, type GuardedRequest } from '../services/guardedAI'
 import { restore } from '../services/piiRedactionService'
 import { knownNames } from '../services/profileService'
-import { buildSpeakPrompt, SPEAK_EXAMPLES, SPEAK_SYSTEM, speakSchema } from '../utils/promptBuilder'
+import { buildSpeakPrompt, PROMPTS, speakSchema } from '../utils/promptBuilder'
 import { validateSuggestions, type Rejected, type SuggestionStyle } from '../utils/validation'
 import type { ActualSource, NanoAvailability, RequestedMode } from '../types/ai'
 import type { PrivacySettings } from '../types/privacy'
@@ -31,14 +31,19 @@ export interface PendingApproval {
 }
 
 interface Deps {
+  lang: 'en' | 'es'
   privacy: PrivacySettings
   profile: Profile
   refreshNano: () => Promise<NanoAvailability>
 }
 
-export const SPEAK_SPEC = { systemInstruction: SPEAK_SYSTEM, examples: SPEAK_EXAMPLES, schema: speakSchema, temperature: 0.4 }
+export const SPEAK_SPECS = {
+  en: { systemInstruction: PROMPTS.en.speak.system, examples: PROMPTS.en.speak.examples, schema: speakSchema, temperature: 0.4, lang: 'en' as const },
+  es: { systemInstruction: PROMPTS.es.speak.system, examples: PROMPTS.es.speak.examples, schema: speakSchema, temperature: 0.4, lang: 'es' as const },
+}
+export const SPEAK_SPEC = SPEAK_SPECS.en
 
-export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
+export function useHybridAI({ privacy, profile, refreshNano, lang }: Deps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [status, setStatus] = useState<SpeakStatus>('idle')
   const [message, setMessage] = useState<string | null>(null)
@@ -59,7 +64,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
       setStatus('loading')
       inFlight.current = true
       try {
-        const result = await executeGuarded(g, SPEAK_SPEC, approved)
+        const result = await executeGuarded(g, SPEAK_SPECS[lang], approved)
         if (id !== reqId.current) return // outdated response: ignore
         const cloudRedacted = g.route.kind === 'cloud-redacted'
         // Validate against exactly what the model saw.
@@ -119,7 +124,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         if (next !== null) void generateRef.current(next, false)
       }
     },
-    [profile.style],
+    [profile.style, lang],
   )
 
   /** `manual` = the user pressed Generate. Automatic (debounced) runs never go to the cloud. */
@@ -151,8 +156,8 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         places: profile.places,
         style: profile.style,
         preferredPhrases: profile.preferredPhrases,
-      })
-      const g = prepareGuarded('speak', prompt, privacy, nano, knownNames(profile))
+      }, lang)
+      const g = prepareGuarded('speak', prompt, privacy, nano, knownNames(profile), lang)
       guarded.current = g
       setRouteReason(g.route.reason)
 
@@ -183,7 +188,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
       }
       await run(g, id, fragments, false)
     },
-    [privacy, profile, refreshNano, run],
+    [privacy, profile, refreshNano, run, lang],
   )
   generateRef.current = generate
 

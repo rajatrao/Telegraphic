@@ -19,25 +19,38 @@ export interface ValidationOutcome {
   error?: string
 }
 
+// English and Spanish function words (accents removed, see words()).
 const STOPWORDS = new Set(
-  'a an the and or but to of in on at for with from by is am are was be i me my we you it this that please some'.split(' '),
+  (
+    'a an the and or but to of in on at for with from by is am are was be i me my we you it this that please some ' +
+    'el la los las un una unos unas y o pero de del al en con por para es soy estoy son esta este eso mi mis tu tus yo me te se que lo le les nos favor muy'
+  ).split(' '),
 )
 
 /** Emotion words the model must not add unless the user typed them. */
 const EMOTIONS = [
   'lonely', 'miss', 'love', 'sad', 'scared', 'afraid', 'angry', 'upset', 'depressed', 'happy', 'excited',
   'worried', 'anxious', 'hate', 'sorry', 'frustrated', 'nervous', 'grateful', 'thrilled', 'desperate',
+  // Spanish (accents removed)
+  'triste', 'feliz', 'extrano', 'extrana', 'quiero mucho', 'amo', 'asustad', 'enojad', 'enfadad', 'preocupad',
+  'ansios', 'deprimid', 'emocionad', 'nervios', 'frustrad', 'agradecid', 'odio', 'lo siento', 'desesperad',
 ]
-const COMMITMENTS = /\b(promise|guarantee|i swear|i will pay|i owe)\b/i
-const MEDICAL_ADVICE = /\b(you should take|should take|take \d+|\d+\s?mg\b|dosage|dose of|prescrib|diagnos|stop taking|increase your)\b/i
+const COMMITMENTS = /\b(promise|guarantee|i swear|i will pay|i owe|prometo|te lo prometo|garantizo|lo juro|te debo|le debo)\b/i
+const MEDICAL_ADVICE =
+  /\b(you should take|should take|take \d+|\d+\s?mg\b|dosage|dose of|prescrib|diagnos|stop taking|increase your|deberias tomar|debes tomar|debe tomar|toma \d+|dosis|receta|deja de tomar|aumenta la)/i
 
-function words(s: string): string[] {
-  return s.toLowerCase().replace(/\[[A-Z_]+_\d+\]/gi, ' ').match(/[\p{L}\p{N}']+/gu) ?? []
+/** Lower-case, accents removed (café = cafe), placeholders dropped. */
+function fold(s: string): string {
+  return s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 }
 
-/** Very small stemmer: enough to accept coffee/coffees, walk/walking, doctor/doctor's. */
+function words(s: string): string[] {
+  return fold(s.replace(/\[[A-Z_]+_\d+\]/gi, ' ')).match(/[\p{L}\p{N}']+/gu) ?? []
+}
+
+/** Very small stemmer: coffee/coffees, walk/walking, doctor/doctor's, cansado/cansada/cansados. */
 function stem(w: string): string {
-  return w.replace(/'s$/, '').replace(/(ing|ed|es|s)$/, '') || w
+  return w.replace(/'s$/, '').replace(/(ing|ed|es|s)$/, '').replace(/([^aeiou]{1,2})[oa]$/, '$1') || w
 }
 
 export function keywordsOf(input: string): string[] {
@@ -46,7 +59,9 @@ export function keywordsOf(input: string): string[] {
 
 function containsKeyword(sentenceWords: string[], kw: string): boolean {
   const k = stem(kw)
-  return sentenceWords.some((w) => w === kw || stem(w) === k || (k.length >= 4 && w.startsWith(k)))
+  return sentenceWords.some(
+    (w) => w === kw || stem(w) === k || (k.length >= 4 && w.startsWith(k)) || (kw.length >= 6 && w.length >= 5 && w.slice(0, 5) === kw.slice(0, 5)),
+  )
 }
 
 /** Strips ```json fences and parses. Returns null when not valid JSON. */
@@ -106,8 +121,11 @@ export function validateSuggestions(rawText: string, input: string, context = ''
     if (unexpected.length) reasons.push('invented a hidden name')
     const droppedPh = Array.from(inputPh).filter((p) => !outPh.includes(p))
     if (droppedPh.length) reasons.push('dropped a hidden name')
-    const swNoIdioms = words(text.replace(/happy birthday|happy new year|miss(ed)? (the|a|my) (bus|train|call|appointment)/gi, ' '))
-    const addedEmotion = EMOTIONS.filter((e) => swNoIdioms.some((w) => w === e || w.startsWith(e)) && !inputWords.has(e))
+    const swNoIdioms = words(text.replace(/happy birthday|happy new year|miss(ed)? (the|a|my) (bus|train|call|appointment)|feliz cumplea[nñ]os|feliz navidad|feliz a[nñ]o|solo (un|una|quiero|necesito)/gi, ' '))
+    const swText = ` ${swNoIdioms.join(' ')} `
+    const inText = ` ${Array.from(inputWords).join(' ')} `
+    const has = (txt: string, e: string) => (e.includes(' ') ? txt.includes(` ${e} `) : txt.split(' ').some((w) => w === e || (w.length > 3 && w.startsWith(e))))
+    const addedEmotion = EMOTIONS.filter((e) => has(swText, e) && !has(inText, e))
     if (addedEmotion.length) reasons.push(`added a feeling (${addedEmotion.join(', ')})`)
     if (COMMITMENTS.test(text) && !COMMITMENTS.test(both)) reasons.push('added a promise')
     if (MEDICAL_ADVICE.test(text) && !MEDICAL_ADVICE.test(both)) reasons.push('added medical advice')

@@ -14,14 +14,14 @@ export interface ShieldView {
 
 /** Interactive local check used by the Privacy Shield screen and the diagnostics test. */
 export function usePrivacyShield() {
-  const { privacy, profile } = useAppState()
+  const { privacy, profile, display } = useAppState()
   const [result, setResult] = useState<ShieldView | null>(null)
   const last = useRef<RedactionResult | null>(null)
 
   const check = useCallback(
     (text: string) => {
       clearMapping(last.current)
-      const entities = detectPii(text, { enabled: privacy.enabledCategories, knownNames: knownNames(profile), customTerms: privacy.customTerms })
+      const entities = detectPii(text, { enabled: privacy.enabledCategories, knownNames: knownNames(profile), customTerms: privacy.customTerms, lang: display.language })
       const r = redact(text, entities)
       last.current = r
       setResult({ entities, redactedText: r.redactedText, mapping: Array.from(r.mapping, ([placeholder, value]) => ({ placeholder, value })) })
@@ -38,7 +38,7 @@ export function usePrivacyShield() {
       })
       return r
     },
-    [privacy, profile],
+    [privacy, profile, display.language],
   )
 
   const clear = useCallback(() => {

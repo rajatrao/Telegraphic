@@ -1,3 +1,4 @@
+import { useT } from '../../hooks/useT'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Activity, BookHeart, ClipboardList, MessageSquareText, Settings, ShieldCheck, Wifi, WifiOff } from 'lucide-react'
 import { useAppState } from '../../hooks/useAppState'
@@ -13,15 +14,16 @@ const NAV = [
 ]
 
 function NanoPill() {
+  const t = useT()
   const { nano } = useAppState()
   const txt =
     nano === 'available'
-      ? 'Gemini Nano ready'
+      ? t("Gemini Nano ready")
       : nano === 'downloadable' || nano === 'downloading'
-        ? 'Gemini Nano not downloaded'
+        ? t("Gemini Nano not downloaded")
         : nano === 'checking'
-          ? 'Checking Gemini Nano'
-          : 'Gemini Nano unavailable'
+          ? t("Checking Gemini Nano")
+          : t("Gemini Nano unavailable")
   const ok = nano === 'available'
   return (
     <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${ok ? 'bg-sage-soft text-forest' : 'bg-amber-soft text-ink'}`}>
@@ -32,11 +34,12 @@ function NanoPill() {
 }
 
 export default function AppShell() {
-  const { online } = useAppState()
+  const t = useT()
+  const { online, display, setDisplay } = useAppState()
   return (
     <div className="min-h-dvh pb-24 md:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-card focus:p-3">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <header className="border-b border-line bg-cream/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3 md:px-6">
@@ -44,14 +47,29 @@ export default function AppShell() {
             <span aria-hidden className="grid h-11 w-11 place-items-center rounded-2xl bg-forest text-xl font-black text-white">T</span>
             <span>
               <span className="block text-xl font-bold text-forest">Telegraphic</span>
-              <span className="block text-sm text-muted">Helping people say what they mean.</span>
+              <span className="block text-sm text-muted">{t("Helping people say what they mean.")}</span>
             </span>
           </NavLink>
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div role="radiogroup" aria-label={t('Language')} className="inline-flex rounded-full border-2 border-line bg-card p-0.5 text-sm font-bold">
+              {(['en', 'es'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  role="radio"
+                  aria-checked={display.language === l}
+                  aria-label={l === 'en' ? 'English' : 'Español'}
+                  onClick={() => setDisplay({ ...display, language: l, voiceURI: null })}
+                  className={`min-h-9 min-w-11 rounded-full px-2 ${display.language === l ? 'bg-forest text-white' : 'text-forest'}`}
+                >
+                  {l.toUpperCase()}
+                </button>
+              ))}
+            </div>
             <NanoPill />
             <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${online ? 'bg-sage-soft text-forest' : 'bg-danger-soft text-danger'}`}>
               {online ? <Wifi size={16} aria-hidden /> : <WifiOff size={16} aria-hidden />}
-              {online ? 'Online' : 'Offline'}
+              {online ? t('Online') : t('Offline')}
             </span>
           </div>
         </div>
@@ -66,7 +84,7 @@ export default function AppShell() {
               }
             >
               <Icon size={20} aria-hidden />
-              {label}
+              {t(label)}
             </NavLink>
           ))}
         </nav>
@@ -86,7 +104,7 @@ export default function AppShell() {
             className={({ isActive }) => `flex min-h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-forest' : 'text-muted'}`}
           >
             <Icon size={22} aria-hidden />
-            {label.replace('Privacy Shield', 'Privacy')}
+            {t(label === 'Privacy Shield' ? 'Privacy' : label)}
           </NavLink>
         ))}
       </nav>

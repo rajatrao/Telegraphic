@@ -1,3 +1,4 @@
+import { useT } from '../../hooks/useT'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Pencil, Volume2 } from 'lucide-react'
 import { Button, InferenceBadge } from '../common/ui'
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export default function SentenceCard({ text, label, selected, onSelect, onChange, onSpeak, meta, stale }: Props) {
+  const t = useT()
   const [editing, setEditing] = useState(false)
   const [copied, setCopied] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -40,11 +42,11 @@ export default function SentenceCard({ text, label, selected, onSelect, onChange
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold uppercase tracking-wide text-muted">{label}</span>
         {meta && <InferenceBadge source={meta.source} durationMs={meta.durationMs} model={meta.model} />}
-        {meta?.restored && <span className="rounded-full bg-sage-soft px-3 py-1 text-sm font-semibold text-forest">Names restored on this device</span>}
+        {meta?.restored && <span className="rounded-full bg-sage-soft px-3 py-1 text-sm font-semibold text-forest">{t('Names restored on this device')}</span>}
       </div>
       {editing ? (
         <label className="block">
-          <span className="sr-only">Edit sentence</span>
+          <span className="sr-only">{t("Edit sentence")}</span>
           <textarea
             ref={ref}
             value={text}
@@ -58,16 +60,16 @@ export default function SentenceCard({ text, label, selected, onSelect, onChange
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant={selected ? 'primary' : 'secondary'} size="sm" onClick={onSelect} aria-pressed={selected} icon={<Check size={18} aria-hidden />}>
-          {selected ? 'Selected' : 'Select'}
+          {selected ? t("Selected") : t("Select")}
         </Button>
         <Button variant="secondary" size="sm" onClick={() => setEditing((e) => !e)} icon={<Pencil size={18} aria-hidden />} aria-pressed={editing}>
-          {editing ? 'Done' : 'Edit'}
+          {editing ? t("Done") : t("Edit")}
         </Button>
         <Button variant="amber" size="sm" onClick={() => onSpeak(text)} disabled={!text.trim()} icon={<Volume2 size={18} aria-hidden />}>
-          Speak
+          {t("Speak")}
         </Button>
         <Button variant="ghost" size="sm" onClick={copy} icon={<Copy size={18} aria-hidden />}>
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t("Copied") : t("Copy")}
         </Button>
       </div>
     </article>

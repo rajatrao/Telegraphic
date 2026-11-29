@@ -14,3 +14,13 @@ export const TOPICS: Topic[] = [
   { id: 'activities', label: 'Activities', words: ['walk', 'TV', 'call', 'visit', 'read', 'music', 'shower'] },
   { id: 'time', label: 'Time', words: ['now', 'later', 'today', 'tomorrow', 'morning', 'tonight'] },
 ]
+
+export const TOPICS_ES: Topic[] = [
+  { id: 'people', label: 'People', words: ['médico', 'enfermera', 'amigo', 'vecino'] },
+  { id: 'places', label: 'Places', words: ['casa', 'tienda', 'parque', 'hospital', 'cafetería'] },
+  { id: 'food', label: 'Food', words: ['café', 'té', 'agua', 'desayuno', 'almuerzo', 'cena', 'sopa'] },
+  { id: 'feelings', label: 'Feelings', words: ['cansado', 'contento', 'triste', 'preocupado', 'dolor', 'mejor', 'frío'] },
+  { id: 'needs', label: 'Needs', words: ['ayuda', 'baño', 'medicina', 'descansar', 'gafas', 'teléfono', 'silencio'] },
+  { id: 'activities', label: 'Activities', words: ['caminar', 'tele', 'llamar', 'visitar', 'leer', 'música', 'ducha'] },
+  { id: 'time', label: 'Time', words: ['ahora', 'luego', 'hoy', 'mañana', 'por la mañana', 'esta noche'] },
+]

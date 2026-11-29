@@ -40,6 +40,7 @@ Telegraphic is a communication aid. It is not a medical device or a therapy, and
 | 🖼️ **Pictures** | Tap pictures of people, places, food, feelings, needs and activities to add words, no typing or AI needed. Or take or choose a photo: **Gemini Nano reads it on the device** (multimodal input) and suggests words for what's in it. Location data is stripped and the photo is never uploaded unless you approve that specific photo. |
 | 🔎 **Find a word** | Can't recall a word? Describe it ("the thing you cut bread with") and Gemini Nano offers candidates in under a second. Tap one to add it to your sentence. |
 | 👂 **Reply to someone** | Press **Listen** and the other person's words become text **on the device**, using Chrome's on-device speech recognition (never a server). Add your own words, like "yes", and get three short replies to speak. The mic turns on only when you press the button. |
+| 🌎 **English and Español** | Switch the language in the header. Gemini Nano suggestions, Find a word, photo words, on-device speech recognition, the speaking voice, the picture grid, phrase boards, meaning checks and Privacy Shield all work in Spanish too. |
 | ✅ **Meaning check** | Every suggestion is validated locally. It is hidden if it drops one of your words, or adds a feeling, number, promise or medical advice you never typed. |
 | 🛡️ **Privacy Shield** | Names, phones, emails, addresses, dates of birth and ID numbers are detected **in the browser** and replaced with `[PERSON_1]`-style placeholders before anything may reach the cloud. You see exactly what will be sent. Real values are restored only on your device. |
 | 📋 **Prepare** | *The cloud prepares, the device performs.* Gemini Cloud drafts a phrase board for an upcoming conversation. You edit and approve it, and it works **offline** afterwards. |
@@ -103,7 +104,7 @@ Measured on Chrome 158 (Apple M5 Pro).
 | App Check (reCAPTCHA Enterprise on Hosting, debug token in dev) | ✅ |
 | Firestore rules: another user reading or writing your data | ✅ denied |
 | Saved phrase boards with the network off | ✅ open and speak |
-| Unit tests (`npm test`) | ✅ 39 passing |
+| Unit tests (`npm test`) | ✅ 45 passing |
 | axe-core WCAG 2.2 AA scan, all six screens | ✅ 0 violations (automated only) |
 
 ## Try it

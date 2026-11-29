@@ -28,8 +28,9 @@ export function prepareGuarded(
   settings: PrivacySettings,
   nano: NanoAvailability,
   knownNames: string[],
+  lang: 'en' | 'es' = 'en',
 ): GuardedRequest {
-  const entities = detectPii(prompt, { enabled: settings.enabledCategories, knownNames, customTerms: settings.customTerms })
+  const entities = detectPii(prompt, { enabled: settings.enabledCategories, knownNames, customTerms: settings.customTerms, lang })
   const redaction = redact(prompt, entities)
   const route = decideRoute({ operation, entityCount: entities.length, nano, settings, firebaseConfigured: isFirebaseConfigured })
   return { operation, prompt, entities, redaction, route }

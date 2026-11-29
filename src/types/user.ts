@@ -29,6 +29,8 @@ export interface DisplaySettings {
   debounceMs: number
   autoSuggest: boolean
   highContrast: boolean
+  /** App and AI language. */
+  language: 'en' | 'es'
 }
 
 export const EMPTY_PROFILE: Profile = {
@@ -48,4 +50,5 @@ export const DEFAULT_DISPLAY: DisplaySettings = {
   debounceMs: 700,
   autoSuggest: true,
   highContrast: false,
+  language: 'en',
 }

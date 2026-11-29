@@ -19,6 +19,8 @@ export interface DetectionOptions {
   /** Names the user saved in My Words. */
   knownNames?: string[]
   customTerms?: string[]
+  /** 'es' adds a capitalised-word heuristic for Spanish names (the NER library is English-only). */
+  lang?: 'en' | 'es'
 }
 
 interface Candidate extends PiiEntity {
@@ -48,6 +50,8 @@ function luhnValid(digits: string): boolean {
 
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 const DATE = `(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{4}-\\d{2}-\\d{2}|${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}\\.?,?\\s+\\d{4})`
+const MONTH_ES = '(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|octubre|noviembre|diciembre)'
+const DATE_ES = `(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2}\\s+de\\s+${MONTH_ES}(?:\\s+de)?\\s+\\d{4})`
 const STREET_SUFFIX =
   '(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|court|ct|way|place|pl|terrace|ter|circle|cir|highway|hwy|parkway|pkwy)'
 
@@ -107,9 +111,45 @@ const PATTERNS: PatternDef[] = [
     ),
   },
   { category: 'ADDRESS', re: /\b(?:p\.?\s?o\.?\s*box)\s*\d+\b/gi },
+  // ---- Spanish ----
+  // Spain mobile/landline (9 digits) and Mexico (2+4+4) without a country code.
+  { category: 'PHONE', re: /\b[6789]\d{2}(?:[\s.-]?\d{3}[\s.-]?\d{3}|(?:[\s.-]\d{2}){3})\b/g },
+  { category: 'PHONE', re: /\b\d{2}[\s.-]\d{4}[\s.-]\d{4}\b/g },
+  // Street addresses: Calle Mayor 12, Avenida de la Reforma 222, C/ Alcalá, 45
+  {
+    category: 'ADDRESS',
+    re: /(?<![\p{L}])(?:calle|c\/|avenida|avda\.?|av\.|paseo|plaza|camino|carretera|colonia|col\.|ronda|traves[ií]a)\s+(?:(?:de|del|la|las|los|el)\s+)*[\p{Lu}][\p{L}]+(?:\s+(?:(?:de|del|la|las|los|el)\s+)*[\p{Lu}][\p{L}]+){0,3},?\s*(?:n[º°o]\.?\s*)?\d{1,5}(?:\s*,?\s*\d{1,2}[º°ª]?\s*[A-Za-z]?)?/giu,
+  },
+  // IDs: Spanish DNI/NIE, Mexican CURP, or a value after an ID keyword.
+  { category: 'GOV_ID', re: /\b\d{8}[A-HJ-NP-TV-Z]\b/g },
+  { category: 'GOV_ID', re: /\b[XYZ]\d{7}[A-Z]\b/g },
+  { category: 'GOV_ID', re: /\b[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/g },
+  {
+    category: 'GOV_ID',
+    re: /(?:dni|nie|curp|rfc|pasaporte|n[uú]mero de seguro social|nss|seguridad social)\s*(?:n[uú]mero|n[º°o]\.?|#)?\s*(?:es|:)?\s*([A-Z0-9][A-Z0-9 -]{4,18}[A-Z0-9])\b/giu,
+    group: 1,
+    validate: (v) => /\d/.test(v),
+  },
+  {
+    category: 'MEDICAL_ID',
+    re: /(?:historia cl[ií]nica|tarjeta sanitaria|n[uú]mero de paciente|p[oó]liza|n[uú]mero de afiliaci[oó]n|expediente)\s*(?:n[uú]mero|n[º°o]\.?|#)?\s*(?:es|:)?\s*([A-Z0-9][A-Z0-9-]{3,18})\b/giu,
+    group: 1,
+    validate: (v) => /\d/.test(v),
+  },
+  {
+    category: 'FINANCIAL',
+    re: /(?:n[uú]mero de cuenta|cuenta bancaria|clabe|tarjeta)\s*(?:es|:)?\s*(\d[\d -]{4,22}\d)\b/giu,
+    group: 1,
+  },
+  {
+    category: 'DOB',
+    re: new RegExp(`(?:nac[ií] el|nacid[oa] el|fecha de nacimiento|mi cumplea[nñ]os es(?: el)?)\\s*(?:es|:)?\\s*(${DATE_ES})`, 'giu'),
+    group: 1,
+  },
 ]
 
-const HONORIFIC_RE = /\b(?:Dr|Mr|Mrs|Ms|Mx|Prof|Nurse|Doctor)\.?\s+[A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?/g
+const HONORIFIC_RE =
+  /(?<![\p{L}])(?:Dr|Dra|Mr|Mrs|Ms|Mx|Prof|Nurse|Doctor|Doctora|Sr|Sra|Srta|Don|Doña|Enfermera|Enfermero)\.?\s+\p{Lu}[\p{Ll}'-]+(?:\s+\p{Lu}[\p{Ll}'-]+)?/gu
 
 /** Words compromise sometimes tags as names but that should not be redacted here. */
 const NAME_STOPLIST = new Set(['mom', 'dad', 'mum', 'grandma', 'grandpa', 'doctor', 'nurse', 'god', 'today', 'tomorrow'])
@@ -169,7 +209,25 @@ function termCandidates(text: string, terms: string[], category: PiiCategory, me
 
 /** A capitalised word right after a relationship word is almost always a name: "your son Mark". */
 const RELATION_NAME_RE =
-  /\b(?:son|daughter|wife|husband|mother|father|mom|mum|dad|brother|sister|friend|neighbou?r|nurse|doctor|boss|grandson|granddaughter|grandma|grandpa|aunt|uncle|cousin|partner|carer|caregiver|therapist)\s+([A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?)/g
+  /(?<![\p{L}])(?:son|daughter|wife|husband|mother|father|mom|mum|dad|brother|sister|friend|neighbou?r|nurse|doctor|boss|grandson|granddaughter|grandma|grandpa|aunt|uncle|cousin|partner|carer|caregiver|therapist|hijo|hija|esposo|esposa|marido|mam[aá]|pap[aá]|madre|padre|hermano|hermana|amigo|amiga|vecino|vecina|nieto|nieta|abuelo|abuela|t[ií]o|t[ií]a|primo|prima|doctora|enfermera|enfermero|jefe|jefa|novio|novia|pareja|cuidador|cuidadora|terapeuta)\s+(\p{Lu}[\p{Ll}'-]+(?:\s+\p{Lu}[\p{Ll}'-]+)?)/gu
+
+/** Capitalised words that are not names in Spanish text (sentence-start words are skipped anyway). */
+const ES_NOT_NAMES = new Set(['Dios', 'Navidad', 'Semana', 'Santa', 'Pascua', 'Internet', 'TV', 'OK', 'Ok', 'Sí', 'No', 'Hola', 'Gracias', 'Por', 'Favor'])
+
+/**
+ * Spanish only: a capitalised word that does not start a sentence is very likely a proper noun
+ * (Spanish does not capitalise days, months or nouns). It is treated as a person name; this over-redacts
+ * place and brand names on purpose.
+ */
+function spanishCapitalisedCandidates(text: string): Candidate[] {
+  const out: Candidate[] = []
+  for (const m of text.matchAll(/(?<=[\p{L}\p{N},;:)]\s+)\p{Lu}[\p{Ll}'-]{2,}/gu)) {
+    if (ES_NOT_NAMES.has(m[0])) continue
+    const start = m.index ?? 0
+    out.push({ category: 'PERSON', start, end: start + m[0].length, value: m[0], method: 'heuristic', priority: PRIORITY.heuristic - 1 })
+  }
+  return out
+}
 
 function heuristicCandidates(text: string, enabled: Record<PiiCategory, boolean>): Candidate[] {
   if (!enabled.PERSON) return []
@@ -220,7 +278,9 @@ export function detectPii(text: string, opts: DetectionOptions): PiiEntity[] {
     ...(opts.enabled.PERSON ? termCandidates(text, opts.knownNames ?? [], 'PERSON', 'vocabulary') : []),
     ...(opts.enabled.CUSTOM ? termCandidates(text, opts.customTerms ?? [], 'CUSTOM', 'custom') : []),
     ...heuristicCandidates(text, opts.enabled),
-    ...nlpCandidates(text, opts.enabled),
+    // The NER library is English-only and mislabels Spanish words, so Spanish uses its own heuristics.
+    ...(opts.lang === 'es' ? [] : nlpCandidates(text, opts.enabled)),
+    ...(opts.lang === 'es' && opts.enabled.PERSON ? spanishCapitalisedCandidates(text) : []),
   ]
   return resolveOverlaps(mergeSameCategory(text, cands))
 }

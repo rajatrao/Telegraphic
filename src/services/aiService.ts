@@ -22,7 +22,13 @@ import type { ActualSource, InferenceResult, NanoAvailability, RequestedMode } f
  *   so we pin text-only English input/output.
  */
 
-const TEXT_EN = [{ type: 'text' as const, languages: ['en'] }]
+export type Lang = 'en' | 'es'
+const textIO = (l: Lang) => [{ type: 'text' as const, languages: [l] }]
+/** Create options must match between availability checks and sessions, so they are built in one place. */
+export function createOptionsFor(lang: Lang, image = false) {
+  return { expectedInputs: image ? [...textIO(lang), { type: 'image' as const }] : textIO(lang), expectedOutputs: textIO(lang) }
+}
+const TEXT_EN = textIO('en')
 
 /** Options used both for availability checks and session creation (must match). */
 export const NANO_CREATE_OPTIONS = { expectedInputs: TEXT_EN, expectedOutputs: TEXT_EN }
@@ -37,6 +43,8 @@ export interface ModelSpec {
   temperature?: number
   /** Accept one JPEG/PNG image alongside the text (Gemini Nano multimodal input). */
   image?: boolean
+  /** Input/output language for Gemini Nano (Chrome needs it declared up front). Default English. */
+  lang?: Lang
 }
 
 const sdkMode: Record<RequestedMode, (typeof InferenceMode)[keyof typeof InferenceMode]> = {
@@ -57,7 +65,7 @@ export function getModel(spec: ModelSpec): GenerativeModel {
 
   const onDeviceParams: OnDeviceParams = {
     createOptions: {
-      ...(spec.image ? NANO_IMAGE_CREATE_OPTIONS : NANO_CREATE_OPTIONS),
+      ...createOptionsFor(spec.lang ?? 'en', spec.image),
       initialPrompts: [
         { role: 'system', content: [{ type: 'text', value: spec.systemInstruction }] },
         ...(spec.examples ?? []).flatMap((e) => [
@@ -114,11 +122,11 @@ export async function runInference(spec: ModelSpec, prompt: string, image?: Imag
 }
 
 /** Direct, read-only check of Chrome's Prompt API (no inference, no download). */
-export async function getNanoAvailability(): Promise<NanoAvailability> {
+export async function getNanoAvailability(lang: Lang = 'en'): Promise<NanoAvailability> {
   const LM = (globalThis as unknown as { LanguageModel?: { availability(o: unknown): Promise<string> } })
     .LanguageModel
   if (!LM) return 'no-api'
-  const a = await LM.availability(NANO_CREATE_OPTIONS)
+  const a = await LM.availability(createOptionsFor(lang))
   return (['unavailable', 'downloadable', 'downloading', 'available'].includes(a) ? a : 'unavailable') as NanoAvailability
 }
 
@@ -129,31 +137,32 @@ export async function initializeOnDevice(spec: ModelSpec, onProgress?: (fraction
   await getModel(spec).initializeDeviceModel(onProgress)
 }
 
-let warmed = false
+const warmed = new Set<string>()
 /**
  * Loads Gemini Nano into memory with one local request on fixed text, so the user's first
  * real request is not slowed by the cold start. ONLY_ON_DEVICE: never reaches the cloud.
  */
 export async function warmUpOnDevice(spec: Omit<ModelSpec, 'mode'>): Promise<void> {
-  if (warmed) return
-  warmed = true
+  const key = spec.lang ?? 'en'
+  if (warmed.has(key)) return
+  warmed.add(key)
   try {
-    if ((await getNanoAvailability()) !== 'available') {
-      warmed = false
+    if ((await getNanoAvailability(spec.lang ?? 'en')) !== 'available') {
+      warmed.delete(key)
       return
     }
     await runInference({ ...spec, mode: 'only_on_device' }, 'Words: "hello"')
   } catch {
-    warmed = false
+    warmed.delete(key)
   }
 }
 
 /** Read-only check: can Gemini Nano take image input on this device? */
-export async function getNanoImageAvailability(): Promise<NanoAvailability> {
+export async function getNanoImageAvailability(lang: Lang = 'en'): Promise<NanoAvailability> {
   const LM = (globalThis as unknown as { LanguageModel?: { availability(o: unknown): Promise<string> } }).LanguageModel
   if (!LM) return 'no-api'
   try {
-    const a = await LM.availability(NANO_IMAGE_CREATE_OPTIONS)
+    const a = await LM.availability(createOptionsFor(lang, true))
     return (['unavailable', 'downloadable', 'downloading', 'available'].includes(a) ? a : 'unavailable') as NanoAvailability
   } catch {
     return 'unavailable'

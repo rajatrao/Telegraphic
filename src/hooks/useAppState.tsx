@@ -46,10 +46,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => subscribeOnline(setOnline), [])
 
   const refreshNano = useCallback(async () => {
-    const a = await getNanoAvailability().catch(() => 'unavailable' as const)
+    const a = await getNanoAvailability(display.language).catch(() => 'unavailable' as const)
     setNano(a)
     return a
-  }, [])
+  }, [display.language])
   useEffect(() => {
     refreshNano()
   }, [refreshNano])
@@ -57,7 +57,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.style.fontSize = `${Math.round(display.textScale * 100)}%`
     document.documentElement.dataset.contrast = display.highContrast ? 'high' : 'normal'
-  }, [display.textScale, display.highContrast])
+    document.documentElement.lang = display.language
+  }, [display.textScale, display.highContrast, display.language])
 
   const value = useMemo<AppState>(
     () => ({

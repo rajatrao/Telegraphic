@@ -55,12 +55,14 @@ export const speakSchema = Schema.object({
 })
 
 /** Builds the user turn. Context is only what the user explicitly approved in My Words. */
-export function buildSpeakPrompt(fragments: string, ctx?: SpeakContext): string {
+export function buildSpeakPrompt(fragments: string, ctx?: SpeakContext, lang: PromptLang = 'en'): string {
   const lines = [`Words: "${fragments.trim()}"`]
   if (ctx) {
-    const mentioned = ctx.people.filter((p) => p.relation && new RegExp(`\\b${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(fragments))
+    const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const mentioned = ctx.people.filter((p) => p.relation && new RegExp(`(?<![\\p{L}\\p{N}])${esc(p.name)}(?![\\p{L}\\p{N}])`, 'iu').test(fragments))
     // Approved context may only clarify words the user typed; the rules forbid adding it to the sentence.
-    if (mentioned.length) lines.push(`(${mentioned.map((p) => `${p.name} is my ${p.relation}`).join('. ')}. Keep every word above.)`)
+    const L = PROMPTS[lang]
+    if (mentioned.length) lines.push(`(${mentioned.map((p) => L.relation(p.name, p.relation ?? '')).join('. ')}. ${L.keepWords})`)
   }
   return lines.join('\n')
 }
@@ -174,3 +176,129 @@ No sentences. Do not guess anyone's name, identity, age, health or other private
 Reply only with JSON: {"words":["...","..."]}`
 
 export const PHOTO_PROMPT = 'What is in this picture? Give me words I can use.'
+
+// =====================================================================================
+// Spanish. Structural labels (Words:, They said:, …) stay the same in both languages so the
+// Privacy Shield and validators can parse prompts the same way; the instructions and output are Spanish.
+// =====================================================================================
+
+export type PromptLang = 'en' | 'es'
+
+const SPEAK_SYSTEM_ES = `Ayudas a una persona con afasia a decir lo que quiere decir.
+Escribe unas pocas palabras. Tú escribes exactamente tres frases cortas en español, en primera persona, que pueda decir en voz alta.
+Reglas:
+- Usa TODAS las palabras que escribió, de alguna forma. Nunca quites un nombre, lugar, momento u objeto.
+- Mantén su significado. No añadas datos, horas, números, lugares ni personas que no escribió.
+- No añadas emociones, relaciones, promesas ni consejos médicos.
+- Los marcadores como [PERSON_1] son nombres ocultos por privacidad. Cópialos exactamente, con los corchetes.
+- Cada frase con menos de 15 palabras. Español sencillo y cotidiano.
+- Estilos: "natural" (pregunta o petición amable), "simple" (frase muy sencilla), "conversational" (cercano y relajado).
+Responde solo con JSON: {"suggestions":[{"text":"...","style":"natural"},{"text":"...","style":"simple"},{"text":"...","style":"conversational"}]}`
+
+const SPEAK_EXAMPLES_ES: FewShot[] = [
+  {
+    user: 'Words: "almuerzo María domingo"',
+    assistant:
+      '{"suggestions":[{"text":"¿Puede venir María a almorzar el domingo?","style":"natural"},{"text":"Quiero almorzar con María el domingo.","style":"simple"},{"text":"¿Almorzamos con María el domingo?","style":"conversational"}]}',
+  },
+  {
+    user: 'Words: "agua por favor"',
+    assistant:
+      '{"suggestions":[{"text":"¿Me das agua, por favor?","style":"natural"},{"text":"Quiero agua, por favor.","style":"simple"},{"text":"¿Me traes un poco de agua, por favor?","style":"conversational"}]}',
+  },
+  {
+    user: 'Words: "llamar [PERSON_1] luego"',
+    assistant:
+      '{"suggestions":[{"text":"¿Puedo llamar a [PERSON_1] luego?","style":"natural"},{"text":"Voy a llamar a [PERSON_1] luego.","style":"simple"},{"text":"Llamamos a [PERSON_1] luego.","style":"conversational"}]}',
+  },
+]
+
+const WORD_SYSTEM_ES = `Ayudas a una persona con afasia a encontrar una palabra que no recuerda.
+Describe la cosa, el tipo de persona, la acción o el sentimiento. Responde con hasta 6 palabras candidatas en español, la más probable primero.
+Cada candidata tiene de una a tres palabras. Sin frases ni explicaciones.
+Nunca inventes nombres de personas. Los marcadores como [PERSON_1] son nombres ocultos; repite uno solo si es la respuesta.
+Responde solo con JSON: {"words":["...","..."]}`
+
+const WORD_EXAMPLES_ES: FewShot[] = [
+  { user: 'Description: "lo que usas para beber"', assistant: '{"words":["taza","vaso","botella"]}' },
+  { user: 'Description: "bebida caliente marrón por la mañana"', assistant: '{"words":["café","té","chocolate caliente"]}' },
+  { user: 'Description: "se abre con llave, entrada de la casa"', assistant: '{"words":["puerta","puerta principal","cerradura"]}' },
+]
+
+const REPLY_SYSTEM_ES = `Alguien acaba de hablarle a una persona con afasia. Escribe exactamente tres respuestas cortas en español, en primera persona, que la persona pueda decir.
+Reglas:
+- Si la persona dio sus propias palabras, todas las respuestas deben usarlas y mantener su significado (por ejemplo, sí sigue siendo sí, no sigue siendo no).
+- Si no dio palabras, ofrece tres opciones distintas: una que acepta, una que rechaza o duda, y una que pide repetir o hablar más despacio.
+- No añadas datos, horas, números, lugares ni personas que ninguno dijo. No añadas sentimientos, promesas ni consejos médicos.
+- Los marcadores como [PERSON_1] son nombres ocultos. Cópialos exactamente cuando hagan falta.
+- Cada respuesta con menos de 12 palabras. Español sencillo y cotidiano.
+Responde solo con JSON: {"suggestions":[{"text":"...","style":"natural"},{"text":"...","style":"simple"},{"text":"...","style":"conversational"}]}`
+
+const REPLY_EXAMPLES_ES: FewShot[] = [
+  {
+    user: 'They said: "¿Quieres salir a caminar después del almuerzo?"\nMy words: "sí más tarde"',
+    assistant: '{"suggestions":[{"text":"Sí, pero un poco más tarde, por favor.","style":"natural"},{"text":"Sí. Más tarde.","style":"simple"},{"text":"Sí, caminamos un poco más tarde.","style":"conversational"}]}',
+  },
+  {
+    user: 'They said: "¿Te tomaste las pastillas de la mañana?"\nMy words: ""',
+    assistant: '{"suggestions":[{"text":"Sí, ya me las tomé.","style":"natural"},{"text":"No, todavía no.","style":"simple"},{"text":"¿Me lo repites, más despacio?","style":"conversational"}]}',
+  },
+]
+
+const PHOTO_SYSTEM_ES = `Ayudas a una persona con afasia a encontrar palabras para lo que hay en una foto que tomó o eligió.
+Escribe hasta 6 palabras o expresiones cortas en español (de una a tres palabras) para las cosas, acciones o lugares principales de la imagen, lo más importante primero.
+Sin frases. No adivines el nombre, la identidad, la edad, la salud ni otros datos privados de nadie. No leas documentos ni pantallas.
+Responde solo con JSON: {"words":["...","..."]}`
+
+const PREPARE_SYSTEM_ES = `Preparas un tablero de frases para una persona con afasia antes de una conversación.
+Escribe frases cortas en español, en primera persona, que pueda señalar o que se lean en voz alta.
+Reglas:
+- Son frases para comunicarse, no consejos médicos. Nunca recomiendes tratamientos, dosis ni diagnósticos.
+- Nunca inventes su historial médico, síntomas, medicamentos, alergias, nombres ni datos. Usa plantillas abiertas con "..." para los detalles que completará, por ejemplo "Me he sentido ...".
+- Incluye frases para pedir que hablen más despacio, que repitan, que expliquen y para pedir más tiempo.
+- Los marcadores como [PERSON_1] son nombres ocultos; cópialos exactamente si los usas.
+- De 4 a 6 categorías, cada una con 3 a 6 frases de menos de 12 palabras. Español sencillo y cotidiano.
+Responde solo con JSON: {"title":"...","categories":[{"title":"...","phrases":["..."]}]}`
+
+const PERSONALIZE_SYSTEM_ES = `Ayudas a personalizar una ayuda de comunicación para una persona con afasia.
+Recibes frases que la persona decidió guardar. Sugiere:
+- "vocabulary": hasta 8 palabras o términos que usa a menudo (cosas, actividades, comidas). Sin nombres de personas.
+- "phrases": hasta 5 frases cortas reutilizables en primera persona, en su estilo, hechas solo con sus propias frases.
+- "style": uno de "natural", "simple", "short" según cómo escribe.
+Nunca inventes datos, personas, relaciones, información de salud ni sentimientos. Los marcadores como [PERSON_1] son nombres ocultos: no los pongas en vocabulary.
+Responde solo con JSON: {"vocabulary":["..."],"phrases":["..."],"style":"simple"}`
+
+export interface LangPrompts {
+  speak: { system: string; examples: FewShot[] }
+  word: { system: string; examples: FewShot[] }
+  reply: { system: string; examples: FewShot[] }
+  photo: { system: string; prompt: string }
+  prepare: string
+  personalize: string
+  /** Context line built from the user's approved My Words relationships. */
+  relation: (name: string, relation: string) => string
+  keepWords: string
+}
+
+export const PROMPTS: Record<PromptLang, LangPrompts> = {
+  en: {
+    speak: { system: SPEAK_SYSTEM, examples: SPEAK_EXAMPLES },
+    word: { system: WORD_SYSTEM, examples: WORD_EXAMPLES },
+    reply: { system: REPLY_SYSTEM, examples: REPLY_EXAMPLES },
+    photo: { system: PHOTO_SYSTEM, prompt: PHOTO_PROMPT },
+    prepare: PREPARE_SYSTEM,
+    personalize: PERSONALIZE_SYSTEM,
+    relation: (n, r) => `${n} is my ${r}`,
+    keepWords: 'Keep every word above.',
+  },
+  es: {
+    speak: { system: SPEAK_SYSTEM_ES, examples: SPEAK_EXAMPLES_ES },
+    word: { system: WORD_SYSTEM_ES, examples: WORD_EXAMPLES_ES },
+    reply: { system: REPLY_SYSTEM_ES, examples: REPLY_EXAMPLES_ES },
+    photo: { system: PHOTO_SYSTEM_ES, prompt: '¿Qué hay en esta imagen? Dame palabras que pueda usar.' },
+    prepare: PREPARE_SYSTEM_ES,
+    personalize: PERSONALIZE_SYSTEM_ES,
+    relation: (n, r) => `${n} es mi ${r}`,
+    keepWords: 'Usa todas las palabras de arriba.',
+  },
+}

@@ -27,6 +27,18 @@ User input
 
 Overlapping matches of the **same category are merged into their union** (so a saved first name, "Sarah", can't leave a detected surname, "Johnson", exposed). Remaining overlaps across categories are resolved by priority (pattern > vocabulary/custom > heuristic > NER), then by span length.
 
+## Spanish
+
+With the app set to Español, Privacy Shield adds:
+- Phone numbers in Spanish (`612 345 678`, `612 34 56 78`) and Mexican (`55 1234 5678`) formats, plus international `+34` / `+52` numbers.
+- Spanish DNI and NIE, Mexican CURP, and values after ID, medical-record and bank keywords (`DNI`, `pasaporte`, `historia clínica`, `número de cuenta`, `CLABE`…).
+- Dates of birth after `nací el` / `fecha de nacimiento` (for example `14 de marzo de 1952`).
+- Street addresses such as `Calle Mayor 12` or `Avenida de la Reforma 222`.
+- Names after `Sr.`, `Sra.`, `Dr.`, `Dra.`, `Don`, `Doña` and after relationship words (`mi hija Lucía`, `mi amigo Juan`).
+- A capitalised-word rule: in Spanish, a capitalised word that does not start a sentence is treated as a name.
+
+The on-device NER library is English-only, so it is turned off for Spanish text, which relies on the rules above and on names saved in My Words. Expect more misses for lowercase names and more over-redaction of capitalised place or brand names.
+
 ## Redaction
 
 - Values become typed placeholders: `[PERSON_1]`, `[PHONE_1]`, `[ADDRESS_1]`…

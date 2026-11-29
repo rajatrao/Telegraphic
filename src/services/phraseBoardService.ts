@@ -2,17 +2,17 @@ import { executeGuarded, finishGuarded, logGuarded, prepareGuarded, type Guarded
 import { restore } from './piiRedactionService'
 import { deleteBoardLocal, listBoards, saveBoardLocal } from './offlineService'
 import { syncNow } from './syncService'
-import { boardSchema, buildPreparePrompt, PREPARE_SYSTEM } from '../utils/promptBuilder'
+import { boardSchema, buildPreparePrompt, PROMPTS } from '../utils/promptBuilder'
 import { findPlaceholders } from '../utils/placeholderUtils'
 import { validatePhraseBoard, type BoardDraft } from '../utils/validation'
 import type { InferenceResult, NanoAvailability } from '../types/ai'
 import type { PhraseBoard } from '../types/phraseboard'
 import type { PrivacySettings } from '../types/privacy'
 
-const SPEC = { systemInstruction: PREPARE_SYSTEM, schema: boardSchema, temperature: 0.5 }
+const specFor = (lang: 'en' | 'es') => ({ systemInstruction: PROMPTS[lang].prepare, schema: boardSchema, temperature: 0.5, lang })
 
-export function planBoard(scenario: string, settings: PrivacySettings, nano: NanoAvailability, names: string[]): GuardedRequest {
-  return prepareGuarded('prepare', buildPreparePrompt(scenario), settings, nano, names)
+export function planBoard(scenario: string, settings: PrivacySettings, nano: NanoAvailability, names: string[], lang: 'en' | 'es' = 'en'): GuardedRequest {
+  return prepareGuarded('prepare', buildPreparePrompt(scenario), settings, nano, names, lang)
 }
 
 export interface GeneratedBoard {
@@ -23,9 +23,9 @@ export interface GeneratedBoard {
 }
 
 /** Runs the approved cloud request, validates the board and restores placeholders locally. */
-export async function generateBoard(g: GuardedRequest, approved: boolean): Promise<GeneratedBoard> {
+export async function generateBoard(g: GuardedRequest, approved: boolean, lang: 'en' | 'es' = 'en'): Promise<GeneratedBoard> {
   try {
-    const result = await executeGuarded(g, SPEC, approved)
+    const result = await executeGuarded(g, specFor(lang), approved)
     const allowed = new Set([...g.redaction.mapping.keys(), ...g.redaction.preexistingTokens])
     const v = validatePhraseBoard(result.text, allowed)
     if (!v.ok || !v.board) throw new Error(v.error ?? 'Invalid phrase board')
