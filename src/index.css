@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f7f3ea;
+  --color-cream: #fbf7ee;
+  --color-card: #fffdf8;
+  --color-forest: #1f4d3a;
+  --color-forest-deep: #163828;
+  --color-sage: #8fab92;
+  --color-sage-soft: #e3ebdf;
+  --color-amber: #a8650f;
+  --color-amber-soft: #f6e7c8;
+  --color-ink: #1b2a22;
+  --color-muted: #4d5c53;
+  --color-line: #ddd5c4;
+  --color-danger: #9b2c1f;
+  --color-danger-soft: #f8e1da;
+  --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --shadow-soft: 0 1px 2px rgb(31 77 58 / 0.06), 0 6px 20px rgb(31 77 58 / 0.06);
+}
+
+:root {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+html[data-contrast="high"] {
+  --color-paper: #ffffff;
+  --color-cream: #ffffff;
+  --color-card: #ffffff;
+  --color-muted: #1b2a22;
+  --color-line: #1b2a22;
+  --color-sage-soft: #ffffff;
+  --color-forest: #0d2e20;
+}
+
+*:focus-visible {
+  outline: 3px solid var(--color-amber);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

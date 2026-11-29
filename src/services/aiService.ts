@@ -1,0 +1,121 @@
+import {
+  getGenerativeModel,
+  InferenceMode,
+  type GenerativeModel,
+  type ObjectSchema,
+  type OnDeviceParams,
+} from 'firebase/ai'
+import { cloudModelName, getFirebaseAI } from './firebase'
+import type { ActualSource, InferenceResult, NanoAvailability, RequestedMode } from '../types/ai'
+
+/**
+ * Thin wrapper over Firebase AI Logic hybrid inference.
+ *
+ * Verified against firebase@13.4.0 / @firebase/ai@3.1.0 source:
+ * - Routing happens inside the SDK (callCloudOrDevice). For PREFER_ON_DEVICE it checks
+ *   LanguageModel.availability(); if not "available" the SAME request goes to the cloud.
+ *   There is no hook to inspect or rewrite the request between the decision and the send,
+ *   so privacy enforcement must happen BEFORE we hand content to a model that can reach the cloud.
+ * - On-device, the SDK ignores `systemInstruction`; system text must go into
+ *   onDeviceParams.createOptions.initialPrompts.
+ * - The SDK's default on-device expectedInputs include image, which needs the multimodal flag,
+ *   so we pin text-only English input/output.
+ */
+
+const TEXT_EN = [{ type: 'text' as const, languages: ['en'] }]
+
+/** Options used both for availability checks and session creation (must match). */
+export const NANO_CREATE_OPTIONS = { expectedInputs: TEXT_EN, expectedOutputs: TEXT_EN }
+
+export interface ModelSpec {
+  mode: RequestedMode
+  systemInstruction: string
+  /** Few-shot turns. On-device they become initialPrompts; in the cloud they are appended to the system text. */
+  examples?: { user: string; assistant: string }[]
+  schema?: ObjectSchema
+  temperature?: number
+}
+
+const sdkMode: Record<RequestedMode, (typeof InferenceMode)[keyof typeof InferenceMode]> = {
+  prefer_on_device: InferenceMode.PREFER_ON_DEVICE,
+  only_on_device: InferenceMode.ONLY_ON_DEVICE,
+  prefer_in_cloud: InferenceMode.PREFER_IN_CLOUD,
+  only_in_cloud: InferenceMode.ONLY_IN_CLOUD,
+}
+
+const cache = new Map<string, GenerativeModel>()
+
+export function getModel(spec: ModelSpec): GenerativeModel {
+  const ai = getFirebaseAI()
+  if (!ai) throw new Error('Firebase is not configured. Add the web config to .env (see .env.example).')
+  const key = JSON.stringify(spec)
+  const hit = cache.get(key)
+  if (hit) return hit
+
+  const onDeviceParams: OnDeviceParams = {
+    createOptions: {
+      ...NANO_CREATE_OPTIONS,
+      initialPrompts: [
+        { role: 'system', content: [{ type: 'text', value: spec.systemInstruction }] },
+        ...(spec.examples ?? []).flatMap((e) => [
+          { role: 'user' as const, content: [{ type: 'text' as const, value: e.user }] },
+          { role: 'assistant' as const, content: [{ type: 'text' as const, value: e.assistant }] },
+        ]),
+      ],
+    },
+    promptOptions: spec.schema ? { responseConstraint: spec.schema } : undefined,
+  }
+
+  const model = getGenerativeModel(ai, {
+    mode: sdkMode[spec.mode],
+    onDeviceParams,
+    inCloudParams: {
+      model: cloudModelName,
+      systemInstruction: spec.examples?.length
+        ? `${spec.systemInstruction}\n\nExamples:\n${spec.examples.map((e) => `${e.user}\n${e.assistant}`).join('\n\n')}`
+        : spec.systemInstruction,
+      generationConfig: {
+        temperature: spec.temperature ?? 0.4,
+        ...(spec.schema ? { responseMimeType: 'application/json', responseSchema: spec.schema } : {}),
+      },
+    },
+  })
+  cache.set(key, model)
+  return model
+}
+
+function readSource(v: unknown): ActualSource {
+  return v === 'on_device' || v === 'in_cloud' ? v : 'unknown'
+}
+
+export async function runInference(spec: ModelSpec, prompt: string): Promise<InferenceResult> {
+  const model = getModel(spec)
+  const t0 = performance.now()
+  const result = await model.generateContent(prompt)
+  const durationMs = performance.now() - t0
+  const response = result.response
+  const modelVersion = (response as unknown as { modelVersion?: unknown }).modelVersion
+  return {
+    text: response.text(),
+    requestedMode: spec.mode,
+    actualSource: readSource(response.inferenceSource),
+    durationMs,
+    modelVersion: typeof modelVersion === 'string' ? modelVersion : undefined,
+  }
+}
+
+/** Direct, read-only check of Chrome's Prompt API (no inference, no download). */
+export async function getNanoAvailability(): Promise<NanoAvailability> {
+  const LM = (globalThis as unknown as { LanguageModel?: { availability(o: unknown): Promise<string> } })
+    .LanguageModel
+  if (!LM) return 'no-api'
+  const a = await LM.availability(NANO_CREATE_OPTIONS)
+  return (['unavailable', 'downloadable', 'downloading', 'available'].includes(a) ? a : 'unavailable') as NanoAvailability
+}
+
+/**
+ * Starts / waits for the Gemini Nano download via the SDK. Must be called from a user gesture.
+ */
+export async function initializeOnDevice(spec: ModelSpec, onProgress?: (fraction: number) => void): Promise<void> {
+  await getModel(spec).initializeDeviceModel(onProgress)
+}
