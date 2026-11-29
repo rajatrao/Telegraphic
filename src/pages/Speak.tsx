@@ -40,6 +40,14 @@ export default function Speak() {
   useEffect(() => {
     loadDraft().then((d) => d && setInput(d))
   }, [])
+  // Suggestions belong to the language they were written in: clear them when the language changes.
+  const firstLang = useRef(lang)
+  useEffect(() => {
+    if (firstLang.current === lang) return
+    firstLang.current = lang
+    lastAuto.current = ''
+    ai.clear()
+  }, [lang]) // eslint-disable-line react-hooks/exhaustive-deps
   // Warm Gemini Nano on the device so the first suggestion isn't a cold start.
   useEffect(() => {
     if (nano === 'available' && isFirebaseConfigured) void warmUpOnDevice(SPEAK_SPECS[lang])
