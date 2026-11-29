@@ -36,6 +36,15 @@ describe('detection', () => {
       ['PHONE', '512-555-0198'],
     ])
   })
+  it('a saved first name never leaves the surname exposed', () => {
+    const t = 'Please tell Sarah Johnson that my phone number is 512-555-0198.'
+    const e = detectPii(t, { enabled: all, knownNames: ['Sarah'] })
+    expect(e.map((x) => [x.category, x.value])).toEqual([
+      ['PERSON', 'Sarah Johnson'],
+      ['PHONE', '512-555-0198'],
+    ])
+    expect(redact(t, e).redactedText).toBe('Please tell [PERSON_1] that my phone number is [PHONE_1].')
+  })
   it('respects disabled categories', () => {
     expect(cats('coffee Sarah tomorrow'.replace('', ''), {})).toContain('PERSON')
     const off = { ...all, PERSON: false }

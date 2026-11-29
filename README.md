@@ -46,7 +46,7 @@ Telegraphic is a communication aid. It is not a medical device or a therapy, and
 <table>
 <tr>
 <td width="50%"><img src="docs/images/privacy.png" alt="Privacy Shield detects a person and a phone number in a test sentence and shows the redacted text and the local-only mapping" /><br/><sub><b>Privacy Shield</b>: local detection, redacted text, local-only mapping</sub></td>
-<td width="50%"><img src="docs/images/prepare.png" alt="A phrase board for a doctor's appointment generated in the cloud, ready for review" /><br/><sub><b>Prepare</b>: a cloud-made phrase board, reviewed before saving</sub></td>
+<td width="50%"><img src="docs/images/prepare.png" alt="A phrase board for a doctor's appointment generated in the cloud, ready for review" /><br/><sub><b>Prepare</b>: a cloud-made phrase board, approved and saved for offline use</sub></td>
 </tr>
 </table>
 
@@ -99,7 +99,7 @@ Measured on Chrome 158 (Apple M5 Pro). Full log in [docs/HYBRID_AI_VERIFICATION.
 | App Check (reCAPTCHA Enterprise on Hosting, debug token in dev) | ✅ |
 | Firestore rules: another user reading or writing your data | ✅ denied |
 | Saved phrase boards with the network off | ✅ open and speak |
-| Unit tests (`npm test`) | ✅ 31 passing |
+| Unit tests (`npm test`) | ✅ 32 passing |
 | axe-core WCAG 2.2 AA scan, all six screens | ✅ 0 violations (automated only) |
 
 ## Try it

@@ -25,7 +25,7 @@ User input
 | User vocabulary | names saved in My Words; custom terms from Privacy Shield | Case-insensitive, Unicode word-boundary match |
 | Heuristics | names after honorifics (Dr., Mrs., Nurse…) | Pattern |
 
-Overlapping matches are resolved by priority (pattern > vocabulary/custom > heuristic > NER), then by span length.
+Overlapping matches of the **same category are merged into their union** (so a saved first name, "Sarah", can't leave a detected surname, "Johnson", exposed — a bug found while recording the demo and covered by a test). Remaining overlaps across categories are resolved by priority (pattern > vocabulary/custom > heuristic > NER), then by span length.
 
 ## Redaction
 

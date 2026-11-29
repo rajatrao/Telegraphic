@@ -175,6 +175,22 @@ function heuristicCandidates(text: string, enabled: Record<PiiCategory, boolean>
   })
 }
 
+/** Same-category spans that overlap are merged into their union, so a saved first name
+ * ("Sarah") can never leave the rest of a detected full name ("Johnson") unredacted. */
+function mergeSameCategory(text: string, cands: Candidate[]): Candidate[] {
+  const out: Candidate[] = []
+  for (const c of [...cands].sort((a, b) => a.start - b.start)) {
+    const prev = out.find((o) => o.category === c.category && c.start < o.end && o.start < c.end)
+    if (prev) {
+      prev.start = Math.min(prev.start, c.start)
+      prev.end = Math.max(prev.end, c.end)
+      prev.value = text.slice(prev.start, prev.end)
+      prev.priority = Math.max(prev.priority, c.priority)
+    } else out.push({ ...c })
+  }
+  return out
+}
+
 /** Keep non-overlapping spans: higher priority wins, then longer span. */
 function resolveOverlaps(cands: Candidate[]): PiiEntity[] {
   const sorted = [...cands].sort((a, b) => b.priority - a.priority || b.end - b.start - (a.end - a.start) || a.start - b.start)
@@ -197,7 +213,7 @@ export function detectPii(text: string, opts: DetectionOptions): PiiEntity[] {
     ...heuristicCandidates(text, opts.enabled),
     ...nlpCandidates(text, opts.enabled),
   ]
-  return resolveOverlaps(cands)
+  return resolveOverlaps(mergeSameCategory(text, cands))
 }
 
 export function summarize(entities: PiiEntity[]): { count: number; categories: PiiCategory[] } {

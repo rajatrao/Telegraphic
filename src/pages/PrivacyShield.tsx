@@ -199,7 +199,7 @@ export default function PrivacyShield() {
                   <td className="p-2">{e.categories.join(', ') || '—'}</td>
                   <td className="p-2">{e.redactedCount}</td>
                   <td className="p-2">
-                    {e.route}
+                    {e.operation === 'diagnostic' ? 'local check' : e.route}
                     {e.requestedMode ? ` (${e.requestedMode})` : ''}
                   </td>
                   <td className="p-2">{e.cloudAuthorized ? 'yes' : 'no'}</td>
