@@ -22,10 +22,10 @@ Status legend: ✅ verified done · 🟡 in progress · ⬜ not started. Nothing
 | # | Requirement (from rules/overview) | How Telegraphic meets it | Status |
 |---|---|---|---|
 | M1 | Gen AI app built with **Firebase AI Logic** hybrid inference SDK | `firebase/ai` `getGenerativeModel(ai, { mode, onDeviceParams, inCloudParams })` in `src/services/aiService.ts` | 🟡 |
-| M2 | Pick at least one platform. **Web (Chrome): Gemini Nano via Firebase AI Logic** | Web app, Chrome desktop, Gemini Nano through the SDK's Chrome adapter | 🟡 |
-| M3 | **Firebase AI Logic requires App Check**; debug tokens accepted in submissions | `initializeAppCheck` with `ReCaptchaEnterpriseProvider`; debug token in dev | 🟡 needs Firebase project |
+| M2 | Pick at least one platform. **Web (Chrome): Gemini Nano via Firebase AI Logic** | Web app, Chrome desktop, Gemini Nano through the SDK's Chrome adapter; `on_device` verified on Chrome 158 | ✅ |
+| M3 | **Firebase AI Logic requires App Check**; debug tokens accepted in submissions | `initializeAppCheck`: debug provider in dev (verified, AI Logic accepts it); `ReCaptchaEnterpriseProvider` on Hosting | 🟡 hosted reCAPTCHA Enterprise exchange still failing |
 | M4 | Public GitHub/GitLab repo with all source, assets, instructions; must show Firebase AI Logic **imported and actually called at runtime** | This repo; AI calls in `src/services/aiService.ts` | 🟡 |
-| M5 | Open-source license file, detectable in the repo "About" section (Apache preferred) | `LICENSE` (Apache-2.0) | ⬜ |
+| M5 | Open-source license file, detectable in the repo "About" section (Apache preferred) | `LICENSE` (Apache-2.0) | ✅ file added; visible once repo is pushed |
 | M6 | Text description: how Firebase AI Logic is used, features, value proposition | Devpost form + README | ⬜ |
 | M7 | Demo video ≤ 3 minutes, shows the project working on its platform, **public on YouTube**, English | `docs/DEMO_SCRIPT.md` | ⬜ |
 | M8 | App supports English; submission materials in English; free of charge | English UI, free | 🟡 |
@@ -36,7 +36,7 @@ Status legend: ✅ verified done · 🟡 in progress · ⬜ not started. Nothing
 
 | Item | Plan |
 |---|---|
-| Hosted URL for judges | Firebase Hosting |
+| Hosted URL for judges | https://telegraphic-6c88b.web.app (Firebase Hosting) |
 | Other Firebase products (Firestore, Auth, Remote Config) | Firestore + Anonymous Auth |
 | Multi-platform (Grand Prize consideration) | Out of scope: web only |
 

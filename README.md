@@ -12,6 +12,8 @@ You pick one, edit it if you like, and press **Speak** to have your browser say 
 
 > *The device gives them speed. The cloud gives them their own voice. Privacy Shield keeps their personal information in their hands.*
 
+**Live:** https://telegraphic-6c88b.web.app (Chrome desktop)
+
 Built for **#BuildHybridAI 2026** (Web / Chrome) with **Firebase AI Logic hybrid inference**: Gemini Nano on the device, Gemini in the cloud.
 
 Telegraphic is a communication aid. It is not a medical device or a therapy, and it makes no clinical claims.
@@ -37,7 +39,7 @@ Every suggestion shows where it **actually** ran (`ON_DEVICE` / `IN_CLOUD`), rea
 - **Prepare:** "The cloud prepares. The device performs." Gemini Cloud drafts a phrase board for a scenario. You edit and approve it, and it is saved to IndexedDB (available offline) and optionally synced to Firestore.
 - **My Words:** people (with relationships), places, style preference, words and phrases, and saved sentences. Optional cloud suggestions, each approved one by one. Export, clear and delete.
 - **Diagnostics:** real tests for on-device, cloud and hybrid inference, Privacy Shield and App Check. Shows the browser, Nano availability, requested mode, actual source, model version (when the SDK reports one) and duration. No user text is ever shown.
-- **Accessible by design:** large type and targets, adjustable text size, high-contrast mode, keyboard navigation, visible focus, screen-reader labels, reduced motion.
+- **Accessible by design** (automated axe-core WCAG 2.2 AA scan: 0 violations on all six screens; not a substitute for testing with users): large type and targets, adjustable text size, high-contrast mode, keyboard navigation, visible focus, screen-reader labels, reduced motion.
 
 ## How Firebase AI Logic is used
 
