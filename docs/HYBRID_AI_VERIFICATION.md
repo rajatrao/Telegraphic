@@ -52,10 +52,27 @@ Run from the in-app Diagnostics screen (`Test On-Device AI`) with a **placeholde
 - `response.inferenceSource` = `on_device`; measured 1,482 ms and 1,488 ms on two consecutive runs; `modelVersion` not reported (expected on-device).
 - The Speak screen produced 3 valid suggestions for `coffee Sarah tomorrow` via `ONLY_ON_DEVICE` (routed there because "Sarah" was detected as a person name). The first request after a dev-server restart took 10.8 s (cold model load); later requests ~1.5 s.
 
-### T4 — Cloud inference (`ONLY_IN_CLOUD`) — ❌ expected failure with placeholder config; real test pending Firebase project
-With the placeholder config the SDK called `https://firebasevertexai.googleapis.com/v1beta/projects/demo-telegraphic/models/gemini-3.5-flash-lite:generateContent` and got `400 API_KEY_INVALID` (`AI/fetch-error`). This confirms the request path; a real project is needed for a real result.
+### T4 — Cloud inference (`ONLY_IN_CLOUD`) — ✅ PASSED 2026-11-28 8:05 PM CST
+Real project `telegraphic-6c88b`, Gemini Developer API, App Check debug token.
+- Before App Check was set up the call was refused: `401 Firebase App Check token is invalid` (AI Logic enforces App Check).
+- After registering the debug token: requested `only_in_cloud` → actual `in_cloud`, 3,635 ms, 3 valid suggestions.
+- `modelVersion`: **not available**. The Developer API mapping in `@firebase/ai` 3.1.0 (`mapGenerateContentResponse`) keeps only `candidates`, `promptFeedback` and `usageMetadata`. The UI shows the *requested* cloud model (`gemini-3.5-flash-lite`) and labels the served model as "not reported".
 
 ### T5 — Hybrid `PREFER_ON_DEVICE` with Nano available — ✅ PASSED 2026-11-28 7:53 PM CST
 `Test Hybrid AI`: requested `prefer_on_device` → actual `on_device`, 1,522 ms, 3 valid suggestions.
-### T6 — Hybrid fallback: `PREFER_ON_DEVICE` with Nano unavailable → expect `in_cloud` — not yet run
-### T7 — App Check token accepted by AI Logic — not yet run
+### T6 — Real hybrid fallback: `PREFER_ON_DEVICE` with Nano unavailable — ✅ PASSED 2026-11-28 8:05 PM CST
+In a Chromium 156 browser where `LanguageModel.availability()` returns `unavailable`, `Test Hybrid AI` requested `prefer_on_device` → actual `in_cloud`, 2,155 ms, 3 valid suggestions. No code path chose the cloud; the SDK fell back on its own.
+
+### T7 — App Check — ✅ PASSED (debug provider)
+`getToken()` succeeded with the registered debug token; AI Logic accepted it (T4). The reCAPTCHA Enterprise site key is configured for the hosted build; to be verified on Firebase Hosting.
+
+### T8 — Privacy Shield on the real network path — ✅ PASSED 2026-11-28 8:07 PM CST
+Speak in the browser without Nano, with "Speak may use Gemini Cloud" on. Input (fictional, 555 test number): `tell Sarah Johnson call 512-555-0198`.
+- The route was `cloud-redacted` and the approval panel showed `tell [PERSON_1] call [PHONE_1]`.
+- A `fetch` wrapper captured the real request body. `contents` was exactly `Words: "tell [PERSON_1] call [PHONE_1]"`. `Johnson` and `512-555`/`0198` were absent from the whole body.
+- The response came back `IN_CLOUD` (1.57 s). Two suggestions were restored locally ("Could you tell Sarah Johnson to call 512-555-0198?"); one was hidden by the validator.
+- Side finding: the first name "Sarah" also appeared in the body, but only inside a few-shot example in the system instruction. The example was then changed to a different name ("Maria", "lunch … Sunday"), so demo output is not copied from the prompt.
+- Bug found and fixed: a debounced automatic run could replace a pending approval for the same words.
+
+### Prompt quality after changing the example (real Gemini Nano, 8 inputs)
+22 of 24 suggestions passed the meaning-preservation validator. Rejected: one added "worried"; one dropped "afternoon". Typical latency was 1.1–1.4 s per request.

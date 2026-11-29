@@ -25,9 +25,9 @@ Reply only with JSON: {"suggestions":[{"text":"...","style":"natural"},{"text":"
 
 export const SPEAK_EXAMPLES: FewShot[] = [
   {
-    user: 'Words: "coffee Sarah tomorrow"',
+    user: 'Words: "lunch Maria Sunday"',
     assistant:
-      '{"suggestions":[{"text":"Can Sarah come over for coffee tomorrow?","style":"natural"},{"text":"I want coffee with Sarah tomorrow.","style":"simple"},{"text":"Could Sarah and I meet for coffee tomorrow?","style":"conversational"}]}',
+      '{"suggestions":[{"text":"Can Maria come over for lunch on Sunday?","style":"natural"},{"text":"I want lunch with Maria on Sunday.","style":"simple"},{"text":"Could Maria and I have lunch on Sunday?","style":"conversational"}]}',
   },
   {
     user: 'Words: "water please"',

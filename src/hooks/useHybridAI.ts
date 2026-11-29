@@ -127,6 +127,8 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         setStatus('idle')
         return
       }
+      // An automatic run must never replace a request the user started for the same words.
+      if (!manual && fragments === fragmentsRef.current && (guarded.current || inFlight.current)) return
       if (!manual && inFlight.current) {
         // Don't overlap: mark the running request outdated and run the newest text when it finishes.
         queued.current = fragments

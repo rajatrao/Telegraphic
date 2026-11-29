@@ -99,6 +99,7 @@ export default function Speak() {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
+                lastAuto.current = input.trim()
                 ai.generate(input, true)
               }
             }}
@@ -109,7 +110,7 @@ export default function Speak() {
         </label>
 
         <div className="flex flex-wrap gap-3">
-          <Button size="lg" onClick={() => ai.generate(input, true)} disabled={!input.trim() || loading} icon={loading ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}>
+          <Button size="lg" onClick={() => ((lastAuto.current = input.trim()), ai.generate(input, true))} disabled={!input.trim() || loading} icon={loading ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}>
             Suggest sentences
           </Button>
           <Button size="lg" variant="secondary" onClick={clearAll} disabled={!input && !ai.suggestions.length} icon={<Eraser aria-hidden />}>
