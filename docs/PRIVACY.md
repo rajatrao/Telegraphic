@@ -1,0 +1,42 @@
+# Privacy
+
+Telegraphic is a communication aid for people with word-finding difficulties. It handles personal communication, so it is built to keep data on the device by default.
+
+## What stays on the device
+
+- Text typed on **Speak**, whenever Gemini Nano (on-device) is used. The inference source shown on each suggestion comes from SDK metadata (`response.inferenceSource`), never from an assumption.
+- Privacy Shield detection, redaction and the temporary placeholder mapping (in memory, cleared after each request).
+- Drafts, My Words, saved sentences and phrase boards, in IndexedDB in this browser.
+- Text-to-speech, using the browser's own `speechSynthesis`.
+
+## What may be sent to Firebase / Google
+
+| When | What is sent | Condition |
+|---|---|---|
+| Speak, Gemini Nano not ready | The typed words. If personal details were detected, only the redacted version with placeholders | "Speak may use Gemini Cloud" is on, the user pressed **Suggest**, and (if redacted) approved the exact text shown |
+| Prepare | The scenario text, redacted if needed | "Prepare may use Gemini Cloud" is on; redacted text approved |
+| My Words → Suggest updates | Saved sentences, redacted | "Cloud personalization" is on; redacted text approved |
+| Sync (optional) | Approved phrase boards and My Words | The user turned on sync (anonymous Firebase Auth). Stored under `users/{uid}`, readable only by that user (see `firestore.rules`) |
+| Every Firebase call | App Check token | Required by Firebase AI Logic |
+
+Never sent: temporary PII mappings, typed fragments that were not submitted, diagnostics, analytics. Telegraphic has no analytics.
+
+## Consent rules
+
+- All cloud features are **off by default**.
+- Turning off a detection category does **not** grant cloud permission.
+- Automatic (as-you-type) suggestions never use the cloud.
+- Local-only mode disables every cloud path.
+- Nothing is spoken, sent or saved automatically.
+
+## Deleting data
+
+Privacy Shield → **Delete stored information** removes IndexedDB data, local settings and, if sync was on, the user's Firestore documents. My Words also has **Export** and **Clear**.
+
+## Limits and non-claims
+
+- PII detection is best-effort. See [PII_REDACTION.md](PII_REDACTION.md) for known misses.
+- Redaction does not guarantee anonymity.
+- Telegraphic is not a medical device, gives no medical advice, and makes no clinical claims.
+- Telegraphic is not HIPAA compliant. No such legal, contractual or technical assessment has been made.
+- Gemini Cloud requests are processed by Google under the Firebase AI Logic and Gemini API terms.

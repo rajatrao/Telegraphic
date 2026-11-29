@@ -180,7 +180,7 @@ export default function Speak() {
             onChange={(t) => ai.updateSuggestion(s.id, t)}
             onSpeak={tts.say}
             meta={{ source: s.source, durationMs: s.durationMs, model: s.model, restored: s.restored }}
-            stale={loading}
+            stale={loading || (ai.forText !== '' && ai.forText !== input.replace(/\s+/g, ' ').trim())}
           />
         ))}
 
@@ -211,7 +211,7 @@ export default function Speak() {
         )}
 
         {selectedText && (
-          <div className="sticky bottom-20 z-30 rounded-3xl border-2 border-forest bg-forest p-5 text-white shadow-lg md:bottom-4">
+          <div className="z-30 rounded-3xl md:sticky border-2 border-forest bg-forest p-5 text-white shadow-lg md:bottom-4">
             <div className="text-sm font-bold uppercase tracking-wide text-white/80">Ready to say</div>
             <p className="mt-1 text-3xl font-bold leading-snug">{selectedText}</p>
             <div className="mt-4 flex flex-wrap gap-3">

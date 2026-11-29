@@ -50,6 +50,9 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
   const inFlight = useRef(false)
   const guarded = useRef<GuardedRequest | null>(null)
   const fragmentsRef = useRef('')
+  const queued = useRef<string | null>(null)
+  const generateRef = useRef<(f: string, manual: boolean) => Promise<void>>(async () => {})
+  const [forText, setForText] = useState('')
 
   const run = useCallback(
     async (g: GuardedRequest, id: number, fragments: string, approved: boolean) => {
@@ -91,6 +94,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         logGuarded(g, { cloudAuthorized: g.route.mode !== 'only_on_device', restored: restoredTotal, cancelled: false, result })
         if (out.length) {
           setSuggestions(out)
+          setForText(fragments)
           setStatus('ready')
           setMessage(null)
         } else {
@@ -107,6 +111,9 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         inFlight.current = false
         finishGuarded(g)
         if (guarded.current === g) guarded.current = null
+        const next = queued.current
+        queued.current = null
+        if (next !== null) void generateRef.current(next, false)
       }
     },
     [],
@@ -120,7 +127,13 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         setStatus('idle')
         return
       }
-      if (!manual && inFlight.current) return // avoid overlapping automatic requests
+      if (!manual && inFlight.current) {
+        // Don't overlap: mark the running request outdated and run the newest text when it finishes.
+        queued.current = fragments
+        reqId.current++
+        return
+      }
+      queued.current = null
       const id = ++reqId.current
       fragmentsRef.current = fragments
       setPending(null)
@@ -167,6 +180,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
     },
     [privacy, profile, refreshNano, run],
   )
+  generateRef.current = generate
 
   const approve = useCallback(async () => {
     const g = guarded.current
@@ -201,7 +215,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
     setMessage(null)
   }, [])
 
-  return { suggestions, status, message, rejected, pending, routeReason, generate, approve, cancel, updateSuggestion, clear }
+  return { suggestions, forText, status, message, rejected, pending, routeReason, generate, approve, cancel, updateSuggestion, clear }
 }
 
 function friendlyError(msg: string, g: GuardedRequest): string {
