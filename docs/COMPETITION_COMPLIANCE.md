@@ -21,7 +21,7 @@ Status legend: ✅ verified done · 🟡 in progress · ⬜ not started. Nothing
 
 | # | Requirement (from rules/overview) | How Telegraphic meets it | Status |
 |---|---|---|---|
-| M1 | Gen AI app built with **Firebase AI Logic** hybrid inference SDK | `firebase/ai` `getGenerativeModel(ai, { mode, onDeviceParams, inCloudParams })` in `src/services/aiService.ts` | 🟡 |
+| M1 | Gen AI app built with **Firebase AI Logic** hybrid inference SDK | `firebase/ai` `getGenerativeModel(ai, { mode, onDeviceParams, inCloudParams })` in `src/services/aiService.ts` ; on-device, cloud and SDK fallback verified (see HYBRID_AI_VERIFICATION.md) | ✅ |
 | M2 | Pick at least one platform. **Web (Chrome): Gemini Nano via Firebase AI Logic** | Web app, Chrome desktop, Gemini Nano through the SDK's Chrome adapter; `on_device` verified on Chrome 158 | ✅ |
 | M3 | **Firebase AI Logic requires App Check**; debug tokens accepted in submissions | `initializeAppCheck`: debug provider in dev (verified, AI Logic accepts it); `ReCaptchaEnterpriseProvider` on Hosting | 🟡 hosted reCAPTCHA Enterprise exchange still failing |
 | M4 | Public GitHub/GitLab repo with all source, assets, instructions; must show Firebase AI Logic **imported and actually called at runtime** | This repo; AI calls in `src/services/aiService.ts` | 🟡 |
