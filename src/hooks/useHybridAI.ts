@@ -92,6 +92,9 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         // Rejected texts from a redacted cloud call stay redacted in the UI list.
         setRejected(v.rejected)
         logGuarded(g, { cloudAuthorized: g.route.mode !== 'only_on_device', restored: restoredTotal, cancelled: false, result })
+        // My Words style preference: show the matching style first.
+        const pref = profile.style === 'natural' ? 'natural' : 'simple'
+        out.sort((a, b) => Number(b.style === pref) - Number(a.style === pref))
         if (out.length) {
           setSuggestions(out)
           setForText(fragments)
@@ -116,7 +119,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
         if (next !== null) void generateRef.current(next, false)
       }
     },
-    [],
+    [profile.style],
   )
 
   /** `manual` = the user pressed Generate. Automatic (debounced) runs never go to the cloud. */

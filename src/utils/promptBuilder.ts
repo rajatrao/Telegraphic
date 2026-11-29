@@ -59,10 +59,8 @@ export function buildSpeakPrompt(fragments: string, ctx?: SpeakContext): string 
   const lines = [`Words: "${fragments.trim()}"`]
   if (ctx) {
     const mentioned = ctx.people.filter((p) => p.relation && new RegExp(`\\b${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(fragments))
-    if (mentioned.length) lines.push(`Known people (use only if typed): ${mentioned.map((p) => `${p.name} is my ${p.relation}`).join('; ')}.`)
-    if (ctx.style === 'short') lines.push('Keep every sentence very short.')
-    if (ctx.style === 'simple') lines.push('Prefer very simple words.')
-    if (ctx.preferredPhrases.length) lines.push(`I like to say things like: ${ctx.preferredPhrases.slice(0, 5).map((p) => `"${p}"`).join(', ')}.`)
+    // Approved context may only clarify words the user typed; the rules forbid adding it to the sentence.
+    if (mentioned.length) lines.push(`(${mentioned.map((p) => `${p.name} is my ${p.relation}`).join('. ')}. Keep every word above.)`)
   }
   return lines.join('\n')
 }
