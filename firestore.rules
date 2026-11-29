@@ -11,7 +11,7 @@ service cloud.firestore {
         allow read, delete: if request.auth != null && request.auth.uid == uid;
         allow create, update: if request.auth != null && request.auth.uid == uid
           && docId == 'main'
-          && request.resource.size() < 64
+          && request.resource.data.size() <= 8
           && request.resource.data.keys().hasOnly(['people', 'places', 'style', 'preferredPhrases', 'vocabulary', 'savedSentences', 'updatedAt', 'serverUpdatedAt'])
           && request.resource.data.people is list && request.resource.data.people.size() <= 200
           && request.resource.data.savedSentences is list && request.resource.data.savedSentences.size() <= 500;

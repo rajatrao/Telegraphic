@@ -8,7 +8,7 @@ import { getAI, GoogleAIBackend, type AI } from 'firebase/ai'
  * access is enforced by App Check, Auth and Firestore rules.
  */
 
-const env = import.meta.env
+const env = import.meta.env // only VITE_FIREBASE_* / site key / model are read via this alias
 
 export const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY as string | undefined,
