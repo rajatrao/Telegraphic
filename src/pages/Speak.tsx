@@ -13,10 +13,13 @@ import { isFirebaseConfigured } from '../services/firebase'
 import { SPEAK_SPEC } from '../hooks/useHybridAI'
 import SentenceCard from '../components/suggestions/SentenceCard'
 import ApprovalPanel from '../components/privacy/ApprovalPanel'
+import WordFinder from '../components/speak/WordFinder'
+import ListenReply from '../components/speak/ListenReply'
 import { Button, Notice } from '../components/common/ui'
 
 export default function Speak() {
   const { privacy, profile, setProfile, display, refreshNano, nano } = useAppState()
+  const [mode, setMode] = useState<'say' | 'reply'>('say')
   const [input, setInput] = useState('')
   const [topic, setTopic] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -91,7 +94,42 @@ export default function Speak() {
 
   const loading = ai.status === 'loading'
 
+  const tabs = (
+    <div role="tablist" aria-label="Speak mode" className="mb-6 inline-flex rounded-2xl border-2 border-line bg-card p-1">
+      {(
+        [
+          ['say', 'Say something'],
+          ['reply', 'Reply to someone'],
+        ] as const
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          role="tab"
+          type="button"
+          aria-selected={mode === id}
+          onClick={() => {
+            tts.stop()
+            setMode(id)
+          }}
+          className={`min-h-12 rounded-xl px-5 text-lg font-semibold ${mode === id ? 'bg-forest text-white' : 'text-forest hover:bg-sage-soft'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (mode === 'reply')
+    return (
+      <>
+        {tabs}
+        <ListenReply say={tts.say} stop={tts.stop} speaking={tts.speaking} />
+      </>
+    )
+
   return (
+    <>
+    {tabs}
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <section aria-labelledby="speak-title" className="space-y-4">
         <h1 id="speak-title" className="text-3xl font-bold text-forest md:text-4xl">
@@ -161,6 +199,8 @@ export default function Speak() {
             : 'Gemini Nano is not ready on this device. Press "Suggest sentences" to continue.'}{' '}
           Nothing is ever spoken until you press Speak.
         </p>
+
+        <WordFinder onPick={addWord} />
       </section>
 
       <section aria-labelledby="suggestions-title" aria-busy={loading} className="space-y-4">
@@ -242,5 +282,6 @@ export default function Speak() {
         )}
       </section>
     </div>
+    </>
   )
 }

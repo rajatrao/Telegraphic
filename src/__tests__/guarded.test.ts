@@ -116,3 +116,35 @@ describe('response validation', () => {
     expect(v.board?.categories.flatMap((c) => c.phrases)).toEqual(['Could you explain that again?', 'Please speak slowly.'])
   })
 })
+
+import { validateWordCandidates } from '../utils/validation'
+import { buildReplyPrompt, parseReplyPrompt } from '../utils/promptBuilder'
+
+describe('word-finding helper validation', () => {
+  it('keeps short candidate words and drops sentences, junk and unknown placeholders', () => {
+    const v = validateWordCandidates(JSON.stringify({ words: ['cup', 'Mug.', 'cup', 'a thing you drink coffee from', '[PERSON_3]', 'glass'] }), new Set())
+    expect(v.words).toEqual(['cup', 'Mug', 'glass'])
+  })
+  it('rejects malformed output', () => expect(validateWordCandidates('nope', new Set()).ok).toBe(false))
+})
+
+describe('listen and reply validation', () => {
+  const heard = 'Would you like to come over for dinner on Sunday?'
+  it('requires the user words but allows words and numbers from what was heard', () => {
+    const raw = JSON.stringify({ suggestions: [
+      { text: 'Yes, Sunday dinner sounds good.', style: 'natural' },
+      { text: 'No, thank you.', style: 'simple' },
+      { text: 'Yes, at 7 on Sunday.', style: 'simple' },
+    ] })
+    const v = validateSuggestions(raw, 'yes', heard)
+    expect(v.suggestions.map((s) => s.text)).toEqual(['Yes, Sunday dinner sounds good.'])
+  })
+  it('round-trips the reply prompt, including after redaction', () => {
+    const p = buildReplyPrompt('Can I call your son Mark later?', 'no tomorrow')
+    expect(parseReplyPrompt(p)).toEqual({ heard: 'Can I call your son Mark later?', myWords: 'no tomorrow' })
+    const g = prepareGuarded('speak', p, cloudOn, 'unavailable', [])
+    expect(g.route.mode).toBe('only_in_cloud')
+    expect(parseReplyPrompt(g.redaction.redactedText)).toEqual({ heard: 'Can I call your son [PERSON_1] later?', myWords: 'no tomorrow' })
+    finishGuarded(g)
+  })
+})

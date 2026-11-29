@@ -167,12 +167,21 @@ function termCandidates(text: string, terms: string[], category: PiiCategory, me
   return out
 }
 
+/** A capitalised word right after a relationship word is almost always a name: "your son Mark". */
+const RELATION_NAME_RE =
+  /\b(?:son|daughter|wife|husband|mother|father|mom|mum|dad|brother|sister|friend|neighbou?r|nurse|doctor|boss|grandson|granddaughter|grandma|grandpa|aunt|uncle|cousin|partner|carer|caregiver|therapist)\s+([A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?)/g
+
 function heuristicCandidates(text: string, enabled: Record<PiiCategory, boolean>): Candidate[] {
   if (!enabled.PERSON) return []
-  return Array.from(text.matchAll(HONORIFIC_RE), (m) => {
+  const honorific = Array.from(text.matchAll(HONORIFIC_RE), (m) => {
     const start = m.index ?? 0
     return { category: 'PERSON' as const, start, end: start + m[0].length, value: m[0], method: 'heuristic' as const, priority: PRIORITY.heuristic }
   })
+  const related = Array.from(text.matchAll(RELATION_NAME_RE), (m) => {
+    const start = (m.index ?? 0) + m[0].length - m[1].length
+    return { category: 'PERSON' as const, start, end: start + m[1].length, value: m[1], method: 'heuristic' as const, priority: PRIORITY.heuristic }
+  })
+  return [...honorific, ...related]
 }
 
 /** Same-category spans that overlap are merged into their union, so a saved first name

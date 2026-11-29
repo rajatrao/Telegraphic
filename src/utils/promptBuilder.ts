@@ -113,3 +113,55 @@ export const personalizeSchema = Schema.object({
 export function buildPersonalizePrompt(sentences: string[]): string {
   return `Saved sentences:\n${sentences.slice(0, 30).map((s) => `- ${s.replace(/\n/g, ' ')}`).join('\n')}`
 }
+
+// ---------- Word-finding helper ----------
+
+export const WORD_SYSTEM = `You help a person with aphasia find a word they cannot recall.
+They describe the thing, person-type, action or feeling. Reply with up to 6 candidate words, most likely first.
+Each candidate is one to three words. No sentences, no explanations.
+Never invent people's names. Placeholders like [PERSON_1] are hidden names; only repeat one if it is the answer.
+Reply only with JSON: {"words":["...","..."]}`
+
+export const WORD_EXAMPLES: FewShot[] = [
+  { user: 'Description: "the thing you drink from"', assistant: '{"words":["cup","mug","glass","bottle"]}' },
+  { user: 'Description: "hot brown drink in the morning"', assistant: '{"words":["coffee","tea","hot chocolate"]}' },
+  { user: 'Description: "you open it with a key, front of the house"', assistant: '{"words":["door","front door","lock","gate"]}' },
+]
+
+export const wordSchema = Schema.object({ properties: { words: Schema.array({ items: Schema.string() }) } })
+
+export function buildWordPrompt(description: string): string {
+  return `Description: "${description.replace(/\s+/g, ' ').trim()}"`
+}
+
+// ---------- Listen and reply ----------
+
+export const REPLY_SYSTEM = `Someone just spoke to a person with aphasia. Write exactly three short first-person replies the person could say back.
+Rules:
+- If the person gave their own words, every reply must use all of them and keep their meaning (for example yes stays yes, no stays no).
+- If they gave no words, offer three different options: one agreeing, one declining or unsure, and one asking to repeat or slow down.
+- Do not add facts, times, numbers, places or people that neither of them said. Do not add feelings, promises or medical advice.
+- Placeholders like [PERSON_1] are hidden names. Copy them exactly when needed.
+- Each reply under 12 words. Plain everyday English.
+Reply only with JSON: {"suggestions":[{"text":"...","style":"natural"},{"text":"...","style":"simple"},{"text":"...","style":"conversational"}]}`
+
+export const REPLY_EXAMPLES: FewShot[] = [
+  {
+    user: 'They said: "Do you want to go for a walk after lunch?"\nMy words: "yes later"',
+    assistant: '{"suggestions":[{"text":"Yes, but a little later, please.","style":"natural"},{"text":"Yes. Later.","style":"simple"},{"text":"Yes, let\'s walk a bit later.","style":"conversational"}]}',
+  },
+  {
+    user: 'They said: "Did you take your morning pills?"\nMy words: ""',
+    assistant: '{"suggestions":[{"text":"Yes, I took them.","style":"natural"},{"text":"No, not yet.","style":"simple"},{"text":"Can you say that again, slowly?","style":"conversational"}]}',
+  },
+]
+
+export function buildReplyPrompt(heard: string, myWords: string): string {
+  return `They said: "${heard.replace(/\s+/g, ' ').trim()}"\nMy words: "${myWords.replace(/\s+/g, ' ').trim()}"`
+}
+
+/** Splits a (possibly redacted) reply prompt back into its two parts. */
+export function parseReplyPrompt(prompt: string): { heard: string; myWords: string } {
+  const m = prompt.match(/^They said: "([\s\S]*)"\nMy words: "([\s\S]*)"$/)
+  return m ? { heard: m[1], myWords: m[2] } : { heard: prompt, myWords: '' }
+}

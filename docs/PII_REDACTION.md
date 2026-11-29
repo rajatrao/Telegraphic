@@ -23,7 +23,7 @@ User input
 | Patterns | email, phone (NANP and international), US SSN shape, ID numbers after a keyword (passport, licence, NHS…), medical record / member / policy numbers after a keyword, card numbers (Luhn-checked), IBAN, account / routing numbers after a keyword, dates of birth after a birth keyword, street addresses (number + street suffix, unit, city, state, ZIP), PO boxes | Deterministic regular expressions with validation |
 | Local NER | person names, places | [`compromise`](https://github.com/spencermountain/compromise): a lexicon and rule based NLP library running in the browser. Places containing digits count as ADDRESS, others as LOCATION |
 | User vocabulary | names saved in My Words; custom terms from Privacy Shield | Case-insensitive, Unicode word-boundary match |
-| Heuristics | names after honorifics (Dr., Mrs., Nurse…) | Pattern |
+| Heuristics | names after honorifics (Dr., Mrs., Nurse…) and after relationship words ("your son Mark", "my friend Emma") | Pattern |
 
 Overlapping matches of the **same category are merged into their union** (so a saved first name, "Sarah", can't leave a detected surname, "Johnson", exposed). Remaining overlaps across categories are resolved by priority (pattern > vocabulary/custom > heuristic > NER), then by span length.
 

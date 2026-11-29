@@ -21,6 +21,7 @@ describe('detection', () => {
     expect(cats('coffee Sarah tomorrow')).toEqual(['PERSON'])
     expect(cats('priya doctor knee', { knownNames: ['Priya'] })).toEqual(['PERSON'])
     expect(cats('appointment with Dr. Patel')).toEqual(['PERSON'])
+    expect(cats('Can I call your son Mark later?')).toEqual(['PERSON'])
   })
   it('identifiers', () => {
     expect(cats('ssn 123-45-6789')).toContain('GOV_ID')

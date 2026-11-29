@@ -69,7 +69,12 @@ export function parseJsonLoose(text: string): unknown {
  * Validates Speak suggestions against the user's own words.
  * `input` is exactly what the model saw (it may contain placeholders).
  */
-export function validateSuggestions(rawText: string, input: string): ValidationOutcome {
+/**
+ * @param input   the user's own words: every keyword and placeholder in it must survive.
+ * @param context optional text the user is replying to: its words, numbers and placeholders
+ *                may appear in a suggestion, but are not required.
+ */
+export function validateSuggestions(rawText: string, input: string, context = ''): ValidationOutcome {
   if (!rawText.trim()) return { ok: false, suggestions: [], rejected: [], error: 'The model returned an empty response.' }
   const parsed = parseJsonLoose(rawText) as { suggestions?: unknown } | null
   if (!parsed || !Array.isArray(parsed.suggestions)) {
@@ -77,9 +82,11 @@ export function validateSuggestions(rawText: string, input: string): ValidationO
   }
 
   const kws = keywordsOf(input)
-  const inputWords = new Set(words(input))
+  const both = `${input} ${context}`
+  const inputWords = new Set(words(both))
   const inputPh = new Set(findPlaceholders(input))
-  const inputNums = new Set(input.match(/\d+/g) ?? [])
+  const allowedPh = new Set(findPlaceholders(both))
+  const inputNums = new Set(both.match(/\d+/g) ?? [])
   const seen = new Set<string>()
   const suggestions: RawSuggestion[] = []
   const rejected: Rejected[] = []
@@ -95,15 +102,15 @@ export function validateSuggestions(rawText: string, input: string): ValidationO
     const missing = kws.filter((k) => !containsKeyword(sw, k))
     if (missing.length) reasons.push(`dropped your word${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}`)
     const outPh = findPlaceholders(text)
-    const unexpected = outPh.filter((p) => !inputPh.has(p))
+    const unexpected = outPh.filter((p) => !allowedPh.has(p))
     if (unexpected.length) reasons.push('invented a hidden name')
     const droppedPh = Array.from(inputPh).filter((p) => !outPh.includes(p))
     if (droppedPh.length) reasons.push('dropped a hidden name')
     const swNoIdioms = words(text.replace(/happy birthday|happy new year|miss(ed)? (the|a|my) (bus|train|call|appointment)/gi, ' '))
     const addedEmotion = EMOTIONS.filter((e) => swNoIdioms.some((w) => w === e || w.startsWith(e)) && !inputWords.has(e))
     if (addedEmotion.length) reasons.push(`added a feeling (${addedEmotion.join(', ')})`)
-    if (COMMITMENTS.test(text) && !COMMITMENTS.test(input)) reasons.push('added a promise')
-    if (MEDICAL_ADVICE.test(text) && !MEDICAL_ADVICE.test(input)) reasons.push('added medical advice')
+    if (COMMITMENTS.test(text) && !COMMITMENTS.test(both)) reasons.push('added a promise')
+    if (MEDICAL_ADVICE.test(text) && !MEDICAL_ADVICE.test(both)) reasons.push('added medical advice')
     const addedNums = (text.match(/\d+/g) ?? []).filter((n) => !inputNums.has(n))
     if (addedNums.length) reasons.push('added a number or time')
     const key = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -175,4 +182,25 @@ export function validateProfileSuggestions(rawText: string): { ok: boolean; valu
   const style = p.style === 'natural' || p.style === 'simple' || p.style === 'short' ? p.style : undefined
   if (!vocabulary.length && !phrases.length && !style) return { ok: false, error: 'No usable suggestions came back.' }
   return { ok: true, value: { vocabulary, phrases, style } }
+}
+
+// ---------- Word-finding helper ----------
+
+export function validateWordCandidates(rawText: string, allowedPlaceholders: Set<string>): { ok: boolean; words: string[]; error?: string } {
+  const p = parseJsonLoose(rawText) as { words?: unknown } | null
+  if (!p || !Array.isArray(p.words)) return { ok: false, words: [], error: 'The response was not the expected JSON.' }
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const w of p.words.slice(0, 10)) {
+    if (typeof w !== 'string') continue
+    const t = w.trim().replace(/[.!?,;:]+$/, '')
+    const n = t.split(/\s+/).length
+    if (!t || n > 3 || t.length > 32 || !/^[\p{L}\p{N}' \-[\]_]+$/u.test(t)) continue
+    if (findPlaceholders(t).some((x) => !allowedPlaceholders.has(x))) continue
+    const k = t.toLowerCase()
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(t)
+  }
+  return out.length ? { ok: true, words: out.slice(0, 6) } : { ok: false, words: [], error: 'No usable words came back. Try describing it another way.' }
 }
