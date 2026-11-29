@@ -1,5 +1,3 @@
-<div align="center">
-
 <img src="public/favicon.svg" width="72" alt="" />
 
 # Telegraphic
@@ -16,8 +14,8 @@ Gemini Nano on the device · Gemini in the cloud · a Privacy Shield in between.
 ![Gemini](https://img.shields.io/badge/Gemini-cloud-a8650f)
 ![License](https://img.shields.io/badge/license-Apache--2.0-1b2a22)
 
-<img src="docs/images/speak.png" width="880" alt="Speak screen: the words 'coffee Sarah tomorrow' become three suggested sentences, each badged ON_DEVICE with its measured time" />
-
+<img width="880" height="881" alt="Speak screen: the words 'coffee Sarah tomorrow' become three suggested sentences, each badged ON_DEVICE with its measured time" src="https://github.com/user-attachments/assets/52ff64c4-81ab-4dd8-85df-de8ab732e95e" />
+<div align="center">
 </div>
 
 ---
