@@ -114,3 +114,19 @@ describe('routing policy (automatic fallback cannot bypass the shield)', () => {
     expect(decideRoute({ ...base, operation: 'speak', entityCount: 0, nano: 'available' }).mode).toBe('prefer_on_device')
   })
 })
+
+import { decideImageRoute } from '../services/privacyService'
+
+describe('photo routing (photos cannot be redacted)', () => {
+  const cloudOn = { ...DEFAULT_PRIVACY, allowCloudForSpeak: true }
+  it('reads photos on the device when Gemini Nano is ready', () => {
+    expect(decideImageRoute('available', cloudOn, true)).toMatchObject({ mode: 'only_on_device', needsApproval: false })
+  })
+  it('never sends a photo to the cloud without consent', () => {
+    expect(decideImageRoute('unavailable', DEFAULT_PRIVACY, true).kind).toBe('blocked')
+    expect(decideImageRoute('unavailable', { ...cloudOn, localOnly: true }, true).kind).toBe('blocked')
+  })
+  it('asks for approval of each photo before any cloud call', () => {
+    expect(decideImageRoute('downloadable', cloudOn, true)).toMatchObject({ mode: 'only_in_cloud', needsApproval: true })
+  })
+})

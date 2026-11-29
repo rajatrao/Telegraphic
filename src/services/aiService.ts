@@ -26,6 +26,7 @@ const TEXT_EN = [{ type: 'text' as const, languages: ['en'] }]
 
 /** Options used both for availability checks and session creation (must match). */
 export const NANO_CREATE_OPTIONS = { expectedInputs: TEXT_EN, expectedOutputs: TEXT_EN }
+export const NANO_IMAGE_CREATE_OPTIONS = { expectedInputs: [...TEXT_EN, { type: 'image' as const }], expectedOutputs: TEXT_EN }
 
 export interface ModelSpec {
   mode: RequestedMode
@@ -34,6 +35,8 @@ export interface ModelSpec {
   examples?: { user: string; assistant: string }[]
   schema?: ObjectSchema
   temperature?: number
+  /** Accept one JPEG/PNG image alongside the text (Gemini Nano multimodal input). */
+  image?: boolean
 }
 
 const sdkMode: Record<RequestedMode, (typeof InferenceMode)[keyof typeof InferenceMode]> = {
@@ -54,7 +57,7 @@ export function getModel(spec: ModelSpec): GenerativeModel {
 
   const onDeviceParams: OnDeviceParams = {
     createOptions: {
-      ...NANO_CREATE_OPTIONS,
+      ...(spec.image ? NANO_IMAGE_CREATE_OPTIONS : NANO_CREATE_OPTIONS),
       initialPrompts: [
         { role: 'system', content: [{ type: 'text', value: spec.systemInstruction }] },
         ...(spec.examples ?? []).flatMap((e) => [
@@ -88,10 +91,16 @@ function readSource(v: unknown): ActualSource {
   return v === 'on_device' || v === 'in_cloud' ? v : 'unknown'
 }
 
-export async function runInference(spec: ModelSpec, prompt: string): Promise<InferenceResult> {
+export interface ImageInput {
+  mimeType: 'image/jpeg' | 'image/png'
+  /** base64, no data: prefix */
+  data: string
+}
+
+export async function runInference(spec: ModelSpec, prompt: string, image?: ImageInput): Promise<InferenceResult> {
   const model = getModel(spec)
   const t0 = performance.now()
-  const result = await model.generateContent(prompt)
+  const result = await model.generateContent(image ? [{ type: 'text', text: prompt }, { type: 'inlineData', inlineData: image }] : prompt)
   const durationMs = performance.now() - t0
   const response = result.response
   const modelVersion = (response as unknown as { modelVersion?: unknown }).modelVersion
@@ -136,5 +145,17 @@ export async function warmUpOnDevice(spec: Omit<ModelSpec, 'mode'>): Promise<voi
     await runInference({ ...spec, mode: 'only_on_device' }, 'Words: "hello"')
   } catch {
     warmed = false
+  }
+}
+
+/** Read-only check: can Gemini Nano take image input on this device? */
+export async function getNanoImageAvailability(): Promise<NanoAvailability> {
+  const LM = (globalThis as unknown as { LanguageModel?: { availability(o: unknown): Promise<string> } }).LanguageModel
+  if (!LM) return 'no-api'
+  try {
+    const a = await LM.availability(NANO_IMAGE_CREATE_OPTIONS)
+    return (['unavailable', 'downloadable', 'downloading', 'available'].includes(a) ? a : 'unavailable') as NanoAvailability
+  } catch {
+    return 'unavailable'
   }
 }

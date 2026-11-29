@@ -8,6 +8,7 @@ Telegraphic is a communication aid for people with word-finding difficulties. It
 - Privacy Shield detection, redaction and the temporary placeholder mapping (in memory, cleared after each request).
 - Drafts, My Words, saved sentences and phrase boards, in IndexedDB in this browser.
 - Text-to-speech, using the browser's own `speechSynthesis`.
+- **Photos:** read by Gemini Nano on the device. Before that, the photo is downsized and re-encoded in the browser, which removes EXIF data such as GPS location. Photos are not stored. Because Privacy Shield cannot hide faces or text inside a picture, a photo goes to Gemini Cloud only if cloud is on for Speak and you approve that specific photo.
 - **Listen and reply:** the microphone opens only when you press Listen and closes when that one utterance ends or you press Stop. Speech is turned into text with Chrome's **on-device** recognition (`processLocally`). Audio is never stored or sent. If on-device recognition is unavailable, Telegraphic does not fall back to server recognition; you can type what was said instead.
 
 ## What may be sent to Firebase / Google

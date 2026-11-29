@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eraser, Loader2, Save, Sparkles, Square, Volume2 } from 'lucide-react'
+import { Eraser, Images, Loader2, Save, Sparkles, Square, Volume2 } from 'lucide-react'
 import { useAppState } from '../hooks/useAppState'
 import { useDebounce } from '../hooks/useDebounce'
 import { useHybridAI } from '../hooks/useHybridAI'
@@ -14,6 +14,7 @@ import { SPEAK_SPEC } from '../hooks/useHybridAI'
 import SentenceCard from '../components/suggestions/SentenceCard'
 import ApprovalPanel from '../components/privacy/ApprovalPanel'
 import WordFinder from '../components/speak/WordFinder'
+import PictureBoard from '../components/speak/PictureBoard'
 import ListenReply from '../components/speak/ListenReply'
 import { Button, Notice } from '../components/common/ui'
 
@@ -22,6 +23,7 @@ export default function Speak() {
   const [mode, setMode] = useState<'say' | 'reply'>('say')
   const [input, setInput] = useState('')
   const [topic, setTopic] = useState<string | null>(null)
+  const [showPics, setShowPics] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [ownWords, setOwnWords] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
@@ -165,6 +167,15 @@ export default function Speak() {
 
         <div>
           <div role="group" aria-label="Word topics" className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={showPics}
+              aria-controls="pics-title"
+              onClick={() => setShowPics((v) => !v)}
+              className={`inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-4 text-lg font-semibold ${showPics ? 'border-amber bg-amber text-white' : 'border-amber/50 bg-card text-amber hover:border-amber'}`}
+            >
+              <Images size={20} aria-hidden /> Pictures
+            </button>
             {topics.map((t) => (
               <button
                 key={t.id}
@@ -199,6 +210,8 @@ export default function Speak() {
             : 'Gemini Nano is not ready on this device. Press "Suggest sentences" to continue.'}{' '}
           Nothing is ever spoken until you press Speak.
         </p>
+
+        {showPics && <PictureBoard onPick={addWord} />}
 
         <WordFinder onPick={addWord} />
       </section>

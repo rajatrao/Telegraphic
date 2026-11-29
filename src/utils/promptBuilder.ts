@@ -165,3 +165,12 @@ export function parseReplyPrompt(prompt: string): { heard: string; myWords: stri
   const m = prompt.match(/^They said: "([\s\S]*)"\nMy words: "([\s\S]*)"$/)
   return m ? { heard: m[1], myWords: m[2] } : { heard: prompt, myWords: '' }
 }
+
+// ---------- Picture to words ----------
+
+export const PHOTO_SYSTEM = `You help a person with aphasia find words for what is in a photo they took or chose.
+List up to 6 simple, everyday words or short phrases (one to three words) for the main things, actions or places in the image, most important first.
+No sentences. Do not guess anyone's name, identity, age, health or other private details. Do not read out documents or screens.
+Reply only with JSON: {"words":["...","..."]}`
+
+export const PHOTO_PROMPT = 'What is in this picture? Give me words I can use.'

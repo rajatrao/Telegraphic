@@ -37,6 +37,7 @@ Telegraphic is a communication aid. It is not a medical device or a therapy, and
 | | |
 |---|---|
 | 🗣️ **Speak** | Type a few words and get three sentences from **Gemini Nano on the device**, in about 1.5 s. Each one has Select, Edit, Speak and Copy. "Keep my original words" is always there, and nothing is ever spoken automatically. |
+| 🖼️ **Pictures** | Tap pictures of people, places, food, feelings, needs and activities to add words, no typing or AI needed. Or take or choose a photo: **Gemini Nano reads it on the device** (multimodal input) and suggests words for what's in it. Location data is stripped and the photo is never uploaded unless you approve that specific photo. |
 | 🔎 **Find a word** | Can't recall a word? Describe it ("the thing you cut bread with") and Gemini Nano offers candidates in under a second. Tap one to add it to your sentence. |
 | 👂 **Reply to someone** | Press **Listen** and the other person's words become text **on the device**, using Chrome's on-device speech recognition (never a server). Add your own words, like "yes", and get three short replies to speak. The mic turns on only when you press the button. |
 | ✅ **Meaning check** | Every suggestion is validated locally. It is hidden if it drops one of your words, or adds a feeling, number, promise or medical advice you never typed. |
@@ -61,6 +62,7 @@ Telegraphic uses the official `firebase/ai` SDK (v13.4). It calls `getGenerative
 | Speak, Find a word, Reply: nothing sensitive detected | `PREFER_ON_DEVICE` | Gemini Nano first. The SDK falls back to Gemini Cloud on devices without Nano. |
 | Speak, personal details detected | `ONLY_ON_DEVICE` | No cloud path exists, so automatic fallback can't carry them. |
 | Speak without Nano, personal details | `ONLY_IN_CLOUD` with redacted text | Used only after the user approves the exact redacted text. |
+| Photo to words | `ONLY_ON_DEVICE` (image input) | A photo can't be redacted, so it stays on the device. Cloud only with consent and approval of that photo. |
 | Prepare, personalization | `ONLY_IN_CLOUD` | Opt-in, redacted, reviewed. |
 | Diagnostics | all four, incl. `PREFER_IN_CLOUD` | Real tests of each route. |
 
@@ -101,7 +103,7 @@ Measured on Chrome 158 (Apple M5 Pro).
 | App Check (reCAPTCHA Enterprise on Hosting, debug token in dev) | ✅ |
 | Firestore rules: another user reading or writing your data | ✅ denied |
 | Saved phrase boards with the network off | ✅ open and speak |
-| Unit tests (`npm test`) | ✅ 36 passing |
+| Unit tests (`npm test`) | ✅ 39 passing |
 | axe-core WCAG 2.2 AA scan, all six screens | ✅ 0 violations (automated only) |
 
 ## Try it

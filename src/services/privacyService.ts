@@ -83,6 +83,19 @@ export function decideRoute(i: RouteInput): RouteDecision {
   return { kind: 'blocked', needsApproval: false, reason: 'Gemini Nano is not ready and cloud is off for Speak.' }
 }
 
+/**
+ * Photos can't be redacted (faces, documents and screens can't be reliably hidden), so a photo is
+ * read by Gemini Nano on the device. It goes to Gemini Cloud only if the user allowed cloud for Speak
+ * AND approves sending that specific photo.
+ */
+export function decideImageRoute(nano: NanoAvailability, settings: PrivacySettings, firebaseConfigured: boolean): RouteDecision {
+  if (!firebaseConfigured) return { kind: 'blocked', needsApproval: false, reason: 'Firebase is not configured, so no AI model can be reached.' }
+  if (nano === 'available') return { kind: 'on-device-only', mode: 'only_on_device', needsApproval: false, reason: 'The photo is read by Gemini Nano on this device. It is not uploaded.' }
+  if (settings.localOnly || !settings.allowCloudForSpeak)
+    return { kind: 'blocked', needsApproval: false, reason: 'Gemini Nano is not ready to read pictures on this device, and cloud is off. The photo was not sent anywhere.' }
+  return { kind: 'cloud-plain', mode: 'only_in_cloud', needsApproval: true, reason: 'Gemini Nano is not ready, so this photo would be sent to Gemini Cloud. Privacy Shield cannot hide faces or text inside a picture.' }
+}
+
 // ---- Privacy diagnostics: counts and categories only, never values. ----
 const events: PrivacyEvent[] = []
 const listeners = new Set<() => void>()
