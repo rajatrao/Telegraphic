@@ -8,6 +8,9 @@ import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis'
 import { loadDraft, saveDraft } from '../services/offlineService'
 import { newId } from '../services/profileService'
 import { TOPICS } from '../data/topics'
+import { warmUpOnDevice } from '../services/aiService'
+import { isFirebaseConfigured } from '../services/firebase'
+import { SPEAK_SPEC } from '../hooks/useHybridAI'
 import SentenceCard from '../components/suggestions/SentenceCard'
 import ApprovalPanel from '../components/privacy/ApprovalPanel'
 import { Button, Notice } from '../components/common/ui'
@@ -28,6 +31,10 @@ export default function Speak() {
   useEffect(() => {
     loadDraft().then((d) => d && setInput(d))
   }, [])
+  // Warm Gemini Nano on the device so the first suggestion isn't a cold start.
+  useEffect(() => {
+    if (nano === 'available' && isFirebaseConfigured) void warmUpOnDevice(SPEAK_SPEC)
+  }, [nano])
   useEffect(() => {
     saveDraft(input).catch(() => {})
     setOwnWords(input.trim())

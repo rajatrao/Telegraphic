@@ -76,3 +76,18 @@ Speak in the browser without Nano, with "Speak may use Gemini Cloud" on. Input (
 
 ### Prompt quality after changing the example (real Gemini Nano, 8 inputs)
 22 of 24 suggestions passed the meaning-preservation validator. Rejected: one added "worried"; one dropped "afternoon". Typical latency was 1.1–1.4 s per request.
+
+## Hosted build (https://telegraphic-6c88b.web.app) — 2026-11-28 8:33–8:37 PM CST
+
+App Check uses **reCAPTCHA Enterprise** here (no debug token; the token was confirmed absent from `dist/`).
+
+| Test (Chrome 158, Gemini Nano available) | Result |
+|---|---|
+| App Check token exchange | ✅ 200 after the reCAPTCHA Enterprise API was enabled and App Check was pointed at a key from this project (two earlier keys gave `400 FAILED_PRECONDITION`) |
+| Cloud AI (`ONLY_IN_CLOUD`) | ✅ `in_cloud`, 1,073 ms |
+| On-device AI (`ONLY_ON_DEVICE`) | ✅ `on_device`; the **first** call after page load took 20.9 s (cold model load) |
+| Hybrid (`PREFER_ON_DEVICE`) | ✅ `on_device`, 1,603 ms |
+| Speak, first suggestion after load, with warm-up | ✅ `on_device`, 1.63 s (warm-up added: one local request on fixed text when Nano is available) |
+| App shell offline (DevTools offline, reload) | ✅ loads from the service worker; saved boards and My Words readable |
+
+Known limitation: in an Electron-based embedded Chromium (no Nano), reCAPTCHA Enterprise did not yield an accepted App Check token (`401 App Check token is invalid`), so the cloud fallback could not be shown there on the hosted build. The same fallback is verified on localhost with the debug provider (T6). Judges on standard Chrome are expected to get a valid reCAPTCHA token, but this was not tested on a second machine.

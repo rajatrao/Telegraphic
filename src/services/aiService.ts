@@ -119,3 +119,22 @@ export async function getNanoAvailability(): Promise<NanoAvailability> {
 export async function initializeOnDevice(spec: ModelSpec, onProgress?: (fraction: number) => void): Promise<void> {
   await getModel(spec).initializeDeviceModel(onProgress)
 }
+
+let warmed = false
+/**
+ * Loads Gemini Nano into memory with one local request on fixed text, so the user's first
+ * real request is not slowed by the cold start. ONLY_ON_DEVICE: never reaches the cloud.
+ */
+export async function warmUpOnDevice(spec: Omit<ModelSpec, 'mode'>): Promise<void> {
+  if (warmed) return
+  warmed = true
+  try {
+    if ((await getNanoAvailability()) !== 'available') {
+      warmed = false
+      return
+    }
+    await runInference({ ...spec, mode: 'only_on_device' }, 'Words: "hello"')
+  } catch {
+    warmed = false
+  }
+}

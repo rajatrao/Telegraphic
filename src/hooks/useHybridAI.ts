@@ -36,7 +36,7 @@ interface Deps {
   refreshNano: () => Promise<NanoAvailability>
 }
 
-const SPEC = { systemInstruction: SPEAK_SYSTEM, examples: SPEAK_EXAMPLES, schema: speakSchema, temperature: 0.4 }
+export const SPEAK_SPEC = { systemInstruction: SPEAK_SYSTEM, examples: SPEAK_EXAMPLES, schema: speakSchema, temperature: 0.4 }
 
 export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
@@ -59,7 +59,7 @@ export function useHybridAI({ privacy, profile, refreshNano }: Deps) {
       setStatus('loading')
       inFlight.current = true
       try {
-        const result = await executeGuarded(g, SPEC, approved)
+        const result = await executeGuarded(g, SPEAK_SPEC, approved)
         if (id !== reqId.current) return // outdated response: ignore
         const cloudRedacted = g.route.kind === 'cloud-redacted'
         // Validate against exactly what the model saw.
