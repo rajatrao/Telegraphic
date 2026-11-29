@@ -9,7 +9,7 @@
 A hybrid-AI communication companion for people with aphasia and word-finding difficulties.<br/>
 Gemini Nano on the device · Gemini in the cloud · a Privacy Shield in between.
 
-[**Live app**](https://telegraphic-6c88b.web.app) · [Demo Video](https://youtu.be/R9SeHOrsAQM) · [Privacy](docs/PRIVACY.md) · [PII redaction](docs/PII_REDACTION.md)
+[**Live app**](https://telegraphic-6c88b.web.app) · [Demo Video](https://youtu.be/YTnQ5m9JGvk) · [Privacy](docs/PRIVACY.md) · [PII redaction](docs/PII_REDACTION.md)
 
 ![Firebase AI Logic](https://img.shields.io/badge/Firebase_AI_Logic-hybrid_inference-1f4d3a)
 ![Gemini Nano](https://img.shields.io/badge/Gemini_Nano-on--device-8fab92)
