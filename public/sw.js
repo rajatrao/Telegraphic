@@ -1,6 +1,6 @@
 /* Telegraphic offline shell. Caches the app's own static files so saved phrase boards,
    My Words and Privacy Shield open without a connection. Never caches API traffic. */
-const CACHE = 'telegraphic-shell-v1'
+const CACHE = 'telegraphic-shell-v2'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     // Network first so updates arrive; fall back to the cached shell offline.
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone()
           caches.open(CACHE).then((c) => c.put('/index.html', copy))
