@@ -8,6 +8,7 @@ Telegraphic is a communication aid for people with word-finding difficulties. It
 - Privacy Shield detection, redaction and the temporary placeholder mapping (in memory, cleared after each request).
 - Drafts, My Words, saved sentences and phrase boards, in IndexedDB in this browser.
 - Text-to-speech, using the browser's own `speechSynthesis`.
+- **Listen and reply:** the microphone opens only when you press Listen and closes when that one utterance ends or you press Stop. Speech is turned into text with Chrome's **on-device** recognition (`processLocally`). Audio is never stored or sent. If on-device recognition is unavailable, Telegraphic does not fall back to server recognition; you can type what was said instead.
 
 ## What may be sent to Firebase / Google
 
@@ -27,7 +28,7 @@ Never sent: temporary PII mappings, typed fragments that were not submitted, dia
 - Turning off a detection category does **not** grant cloud permission.
 - Automatic (as-you-type) suggestions never use the cloud.
 - Local-only mode disables every cloud path.
-- Nothing is spoken, sent or saved automatically.
+- Nothing is spoken, sent or saved automatically, and the microphone never opens on its own.
 
 ## Deleting data
 

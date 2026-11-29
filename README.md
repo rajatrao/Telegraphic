@@ -37,6 +37,8 @@ Telegraphic is a communication aid. It is not a medical device or a therapy, and
 | | |
 |---|---|
 | 🗣️ **Speak** | Type a few words and get three sentences from **Gemini Nano on the device**, in about 1.5 s. Each one has Select, Edit, Speak and Copy. "Keep my original words" is always there, and nothing is ever spoken automatically. |
+| 🔎 **Find a word** | Can't recall a word? Describe it ("the thing you cut bread with") and Gemini Nano offers candidates in under a second. Tap one to add it to your sentence. |
+| 👂 **Reply to someone** | Press **Listen** and the other person's words become text **on the device**, using Chrome's on-device speech recognition (never a server). Add your own words, like "yes", and get three short replies to speak. The mic turns on only when you press the button. |
 | ✅ **Meaning check** | Every suggestion is validated locally. It is hidden if it drops one of your words, or adds a feeling, number, promise or medical advice you never typed. |
 | 🛡️ **Privacy Shield** | Names, phones, emails, addresses, dates of birth and ID numbers are detected **in the browser** and replaced with `[PERSON_1]`-style placeholders before anything may reach the cloud. You see exactly what will be sent. Real values are restored only on your device. |
 | 📋 **Prepare** | *The cloud prepares, the device performs.* Gemini Cloud drafts a phrase board for an upcoming conversation. You edit and approve it, and it works **offline** afterwards. |
@@ -56,7 +58,7 @@ Telegraphic uses the official `firebase/ai` SDK (v13.4). It calls `getGenerative
 
 | Job | Mode | Why |
 |---|---|---|
-| Speak, nothing sensitive detected | `PREFER_ON_DEVICE` | Gemini Nano first. The SDK falls back to Gemini Cloud on devices without Nano. |
+| Speak, Find a word, Reply: nothing sensitive detected | `PREFER_ON_DEVICE` | Gemini Nano first. The SDK falls back to Gemini Cloud on devices without Nano. |
 | Speak, personal details detected | `ONLY_ON_DEVICE` | No cloud path exists, so automatic fallback can't carry them. |
 | Speak without Nano, personal details | `ONLY_IN_CLOUD` with redacted text | Used only after the user approves the exact redacted text. |
 | Prepare, personalization | `ONLY_IN_CLOUD` | Opt-in, redacted, reviewed. |
@@ -99,7 +101,7 @@ Measured on Chrome 158 (Apple M5 Pro).
 | App Check (reCAPTCHA Enterprise on Hosting, debug token in dev) | ✅ |
 | Firestore rules: another user reading or writing your data | ✅ denied |
 | Saved phrase boards with the network off | ✅ open and speak |
-| Unit tests (`npm test`) | ✅ 32 passing |
+| Unit tests (`npm test`) | ✅ 36 passing |
 | axe-core WCAG 2.2 AA scan, all six screens | ✅ 0 violations (automated only) |
 
 ## Try it
@@ -146,7 +148,7 @@ More in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Built with
 
-React 19 · TypeScript (strict) · Vite · Tailwind CSS · Lucide · React Router · Firebase AI Logic · Gemini Nano (Chrome Prompt API) · Gemini Developer API · App Check · Anonymous Auth · Cloud Firestore · Firebase Hosting · IndexedDB (`idb`) · Web Speech API · [compromise](https://github.com/spencermountain/compromise) (on-device NER) · Vitest
+React 19 · TypeScript (strict) · Vite · Tailwind CSS · Lucide · React Router · Firebase AI Logic · Gemini Nano (Chrome Prompt API) · Gemini Developer API · App Check · Anonymous Auth · Cloud Firestore · Firebase Hosting · IndexedDB (`idb`) · Web Speech API (synthesis + on-device recognition) · [compromise](https://github.com/spencermountain/compromise) (on-device NER) · Vitest
 
 ## License
 
